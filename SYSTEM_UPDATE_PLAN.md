@@ -98,6 +98,8 @@ systemctl reboot
 
 重启后再检查显示、CUDA 编译和运行结果。若 nvdriver 加载失败或显示/CUDA 异常，先选 Generation 37（上一 nvdriver），必要时选 Generation 35（官方 620.85.02，过渡回滚）；当前未加载 `nvidia_rs_drm/modeset/peermem`，内屏仍由 Intel i915 驱动。
 
+**Vulkan/WSI 边界（2026-12-21 实测）**：`vkcube --gpu_number 1` 在 NVIDIA Vulkan 设备上会报 `Could not find both graphics and present queues`；探针确认设备可枚举、`vkCreateDevice` 与显存分配成功，但 `vkGetPhysicalDeviceSurfaceSupportKHR` 对全部队列返回 0 且 `presentModes=0`，`/dev/dri` 只有 Intel `card1`/`renderD128`。根因是 nvdriver 的 Turing DRM/modeset/display/WSI 路径尚未实现或加载（上游 Turing DRM/Display 仍为 25% offline）；NVIDIA Vulkan 当前仅能创建逻辑设备/分配显存，`vkcube` 与 Vulkan 呈现应使用 Intel iGPU（`vkcube --gpu_number 0` 或默认），并固定 `VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json`。`vulkaninfo --summary` 默认使用 NVIDIA ICD 时会在 `VK_KHR_display` 崩溃（用户态 segfault，无内核 Oops），属同一未实现显示路径。
+
 ## 五、DSH 与 v2rayA 手动更新
 
 二者在 `configuration.nix` 中固定版本，不能依赖 nixpkgs 的旧版本。
