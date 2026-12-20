@@ -61,7 +61,7 @@ let
   ) { };
 in
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [ ./hardware-configuration.nix ./nvdriver-test.nix ];
 
   # Latest Xanmod, built with the newest LLVM toolchain from this nixpkgs pin.
   boot.kernelPackages = pkgs.linuxPackagesFor (
