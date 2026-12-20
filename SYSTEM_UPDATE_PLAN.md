@@ -1,0 +1,152 @@
+# ThinkPad P53 · 完整系统状态与更新方案
+
+## 当前系统基线
+
+| 项目 | 当前状态 |
+| --- | --- |
+| 系统 | NixOS 27.05（Axolotl），Flakes + home-manager |
+| 内核 | Xanmod 7.3.9，Clang/LLVM 23.1.6 编译 |
+| 桌面 | Hyprland + Caelestia，1920×1080@60，scale=1；有线与 Wi-Fi 图标上下排列 |
+| NVIDIA | 官方 620.85.02，Quadro RTX 4000 / 8 GiB |
+| CUDA | 13.5.79；nvcc 编译与设备运行均已验证 |
+| 输入法 | fcitx5 + 中文拼音；统一 Catppuccin Mocha Sky 暗黑主题 |
+| 代理 | 官方 v2rayA 2.5.18，`127.0.0.1:2017` |
+| 桌面 AI | DeepSeek Harness Desktop 0.38.1（dsh-tauri Linux x64） |
+| 网络覆盖 | ZeroTier（网络 ID 不入库，由本机 `/etc/nixos/secrets/zerotier.nix` 提供） |
+| Docker | `docker.service` 保留并运行，ZFS 存储；当前无 Firecrawl 容器 |
+| 已移除 | nvdriver、Hermes、Clash Verge、Strata 推理引擎及模型数据 |
+
+## 存储与回滚能力
+
+- `rpool`：三块 NVMe 三向镜像，系统、Nix store 与 home。
+- `tank`：两块大盘剩余空间双向镜像，用于 `/DATA` 和 Docker。
+- 三块 ESP 均同步 3 个 NixOS 启动世代，当前为 25/24/23。
+- ZFS 自动快照、scrub、autotrim 均启用；`/nix` 不做高频快照。
+- 最近 home 可用空间约 381 GB，`/DATA` 可用空间约 440 GB。
+
+## 一、每次更新前的保护
+
+1. 检查服务和剩余空间：
+
+   ```bash
+   zpool status -x
+   df -h /home /DATA
+   systemctl is-system-running
+   ```
+
+2. 创建带日期的保护快照：
+
+   ```bash
+   sudo zfs snapshot -r rpool@pre-update-2026-12-18
+   sudo zfs snapshot -r tank@pre-update-2026-12-18
+   ```
+
+3. 保留至少两个可启动世代，不在更新期间清理旧世代或做全盘 GC。
+
+## 二、NixOS / 软件包更新
+
+在 `/etc/nixos` 执行：
+
+```bash
+sudo nix flake update
+sudo nixos-rebuild test --flake /etc/nixos#p53
+sudo nixos-rebuild switch --flake /etc/nixos#p53
+```
+
+- `test` 先运行新配置但不固化默认启动；通过后再 `switch`。
+- 若只更新某个输入，使用 `sudo nix flake update-input <名称>`，避免无意义地更新全部依赖。
+- 下载优先使用现有缓存；GitHub 或外网异常时，仅为下载进程设置局域网代理，不修改系统默认网关/DNS。
+
+## 三、vendored home-manager 与 Caelestia 更新
+
+配置使用本地 Git 快照，不能用 `nix flake update` 代替代码审查。
+
+```bash
+git -C /etc/nixos/sources/home-manager pull --ff-only
+git -C /etc/nixos/sources/caelestia-shell pull --rebase
+sudo nix flake update --flake /etc/nixos
+sudo nixos-rebuild test --flake /etc/nixos#p53
+```
+
+- Caelestia 本地提交 `0871aba7` 包含有线/Wi-Fi 上下排列及未连接空心图标，rebase 后必须检查是否保留。
+- 然后执行：
+
+  ```bash
+  sudo nixos-rebuild switch --flake /etc/nixos#p53
+  hyprctl configerrors
+  ```
+
+## 四、NVIDIA / CUDA / 内核更新
+
+- NVIDIA 和 CUDA 由 nixpkgs 的版本锁驱动；当前为 620.85.02 / 13.5.79。
+- Xanmod 由 `linux_xanmod_latest` 提供，使用 `llvmPackages_latest.stdenv` 编译。
+- 大版本升级前保留当前可用驱动世代；不要同时清理旧 NVIDIA 模块。
+
+更新后验证：
+
+```bash
+nvidia-smi
+nvcc --version
+zpool status -x
+systemctl reboot
+```
+
+重启后再检查显示、CUDA 编译和运行结果。若失败，从 systemd-boot 选择上一世代。
+
+## 五、DSH 与 v2rayA 手动更新
+
+二者在 `configuration.nix` 中固定版本，不能依赖 nixpkgs 的旧版本。
+
+- v2rayA 升级时必须同时升级 `v2rayaCoreLatest` 与 `v2rayaLatest`，二者版本必须完全一致，并分别更新官方 SHA-256；不能只替换主程序。
+
+1. 查阅官方 Release。
+2. 更新 AppImage / v2rayA 的 URL、版本与 SHA-256。
+3. 用 `nix store prefetch-file --json <URL>` 取得新 hash。
+4. `nixos-rebuild test` 后再 `switch`。
+
+验收：
+
+```bash
+deepseek-harness-desktop --version
+v2rayA --version
+curl -I http://127.0.0.1:2017/
+```
+
+DSH 桌面端若启动失败，检查真实用户会话的 Wayland/Xwayland 环境，不以 root 启动 Electron。
+
+## 六、fcitx5 主题维护
+
+当前统一为 `catppuccin-mocha-sky`：
+
+- `~/.config/fcitx5/conf/classicui.conf` 中 Theme/DarkTheme/LightTheme 全部相同，`UseDarkTheme=True`。
+- 主题文件位于 `~/.local/share/fcitx5/themes/catppuccin-mocha-sky`。
+- 候选窗、菜单与托盘字体：全部 WenQuanYi Micro Hei，1080P 下 14pt。
+- 配置源：`/etc/nixos/home.nix` 与 `/etc/nixos/fcitx5-classicui.conf`，不要在应用内临时改色后忘记回写。
+
+## 七、验收与回滚
+
+每次主要更新至少检查：
+
+```bash
+systemctl is-active v2raya docker.service
+nvidia-smi
+hyprctl configerrors
+zpool status -x
+cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
+```
+
+- 系统回滚：`sudo nixos-rebuild switch --rollback`，或在启动菜单选择上一世代。
+- 只有在确认需要回滚用户文件时才使用 `zfs rollback`；不要用它代替 NixOS 世代回滚。
+
+## 建议节奏
+
+- 每周：检查 nixpkgs 更新与安全修复。
+- 每月：检查 NVIDIA/CUDA、Xanmod、DSH 和 v2rayA 的版本与发布说明。
+- 每次大版本更新：先快照、test、验证、switch，再重启；最后才清理旧数据。
+
+## 垃圾回收与启动世代
+
+- `boot.loader.systemd-boot.configurationLimit = 3`，默认保留当前世代和最近两个回滚世代。
+- 先重建裁剪启动菜单，再明确删除更早的系统世代，最后执行 `nix-collect-garbage` 与 `nix-store --optimise`。
+- 不使用会删除全部旧世代引用的 `nix-collect-garbage -d`，避免破坏保留的回滚项。
+- 本轮结果：Nix 释放 61.3 GiB、去重释放 1.2 GiB、Docker 回收 3.249 GB；三个 ESP 均为 3 个 NixOS 启动项。

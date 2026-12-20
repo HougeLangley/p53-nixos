@@ -1,0 +1,16 @@
+# Nix build outputs
+result
+result-*
+
+# Local backups
+*.pre-*
+*.bak
+*.backup
+
+# Local environment / direnv
+.direnv/
+
+# Editor / OS noise
+*.swp
+*.swo
+.DS_Store

@@ -1,0 +1,324 @@
+{ config, pkgs, lib, inputs, ... }:
+
+let
+  dshDesktop = pkgs.appimageTools.wrapType2 {
+    pname = "deepseek-harness-desktop";
+    version = "0.38.1";
+    src = pkgs.fetchurl {
+      url = "https://github.com/dsh-tauri/deepseek-harness-desktop/releases/download/v0.38.1/Deepseek.Harness.Desktop_0.38.1_amd64.AppImage";
+      sha256 = "4f2eb10e7359bf11e79e36ff937250d688eebfa9a70c5b5c0b97e1704f9f1f65";
+    };
+    extraInstallCommands = ''
+      install -Dm444 ${./deepseek-harness.desktop} $out/share/applications/deepseek-harness.desktop
+      mkdir -p $out/share/icons
+      cp -r ${./icons/hicolor} $out/share/icons/hicolor
+    '';
+  };
+  v2rayaAssets = pkgs.symlinkJoin {
+    name = "v2raya-assets";
+    paths = [ pkgs.v2ray-geoip pkgs.v2ray-domain-list-community ];
+  };
+  v2rayaCoreLatest = pkgs.callPackage (
+    { stdenv, lib, autoPatchelfHook, fetchurl }:
+    stdenv.mkDerivation {
+      pname = "v2raya-core";
+      version = "2.5.18";
+      src = fetchurl {
+        url = "https://github.com/v2rayA/v2rayA/releases/download/v2.5.18/v2raya_core_linux_x64_2.5.18";
+        sha256 = "bac55f2fa097602a105e343950cb9aedca72e91b86f47c3754802e561b2ff762";
+      };
+      dontUnpack = true;
+      nativeBuildInputs = [ autoPatchelfHook ];
+      installPhase = ''
+        install -Dm755 $src $out/bin/v2raya_core
+      '';
+      meta.mainProgram = "v2raya_core";
+    }
+  ) { };
+  v2rayaLatest = pkgs.callPackage (
+    { stdenv, lib, makeWrapper, autoPatchelfHook, v2ray, kmod, fetchurl }:
+    stdenv.mkDerivation {
+      pname = "v2raya";
+      version = "2.5.18";
+      src = fetchurl {
+        url = "https://github.com/v2rayA/v2rayA/releases/download/v2.5.18/v2raya_linux_x64_2.5.18";
+        sha256 = "bb45567b0d658a0318d0fc19aef7908c87775d7783e0c2a5a0c5666cf00cc93e";
+      };
+      dontUnpack = true;
+      nativeBuildInputs = [ makeWrapper autoPatchelfHook ];
+      installPhase = ''
+        install -Dm755 $src $out/bin/v2rayA
+        install -Dm444 ${pkgs.v2raya}/share/applications/v2raya.desktop $out/share/applications/v2raya.desktop
+        install -Dm444 ${pkgs.v2raya}/share/icons/hicolor/512x512/apps/v2raya.png $out/share/icons/hicolor/512x512/apps/v2raya.png
+        wrapProgram $out/bin/v2rayA \
+          --prefix PATH : ${lib.makeBinPath [ v2rayaCoreLatest kmod ]} \
+          --add-flags "--v2ray-bin ${v2rayaCoreLatest}/bin/v2raya_core" \
+          --add-flags "--v2ray-assetsdir ${v2rayaAssets}/share/v2ray" \
+          --prefix XDG_DATA_DIRS : ${v2rayaAssets}/share
+      '';
+      meta.mainProgram = "v2rayA";
+    }
+  ) { };
+in
+{
+  imports = [ ./hardware-configuration.nix ];
+
+  # Latest Xanmod, built with the newest LLVM toolchain from this nixpkgs pin.
+  boot.kernelPackages = pkgs.linuxPackagesFor (
+    pkgs.linux_xanmod_latest.override { stdenv = pkgs.llvmPackages_latest.stdenv; }
+  );
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.configurationLimit = 3;
+  boot.loader.efi.canTouchEfiVariables = true;
+  boot.loader.systemd-boot.extraInstallCommands = ''
+    for esp in /boot-fallback/nvme1 /boot-fallback/nvme2; do
+      if ${pkgs.util-linux}/bin/mountpoint -q "$esp"; then
+        ${pkgs.rsync}/bin/rsync -a --delete /boot/ "$esp"/
+      fi
+    done
+  '';
+  fileSystems."/boot".options = [ "nofail" ];
+  fileSystems."/boot-fallback/nvme1".options = [ "nofail" ];
+  fileSystems."/boot-fallback/nvme2".options = [ "nofail" ];
+  fileSystems."/DATA".options = [ "nofail" ];
+  fileSystems."/var/lib/docker".options = [ "nofail" ];
+  boot.supportedFilesystems = [ "zfs" ];
+  boot.zfs.forceImportRoot = false;
+  boot.plymouth.enable = true;
+  boot.consoleLogLevel = 3;
+  boot.kernelParams = [ "quiet" "vt.global_cursor_default=0" ];
+  boot.blacklistedKernelModules = [ "nouveau" ];
+
+  nix.settings = {
+    experimental-features = [ "nix-command" "flakes" ];
+    substituters = [
+      "https://mirrors.ustc.edu.cn/nix-channels/store"
+      "https://cache.nixos.org"
+    ];
+    trusted-users = [ "root" "@wheel" ];
+    auto-optimise-store = true;
+    max-jobs = 8;
+    cores = 12;
+  };
+  nixpkgs.config.allowUnfree = true;
+
+  networking.hostName = "p53";
+  networking.hostId = "d53a2026";
+  networking.networkmanager.enable = true;
+  networking.firewall.allowedTCPPorts = [ 53317 ];
+  networking.firewall.allowedUDPPorts = [ 53317 ];
+  services.openssh = {
+    enable = true;
+    openFirewall = true;
+    settings = {
+      PasswordAuthentication = true;
+      PermitRootLogin = "prohibit-password";
+    };
+  };
+
+  time.timeZone = "Asia/Shanghai";
+  i18n.defaultLocale = "zh_CN.UTF-8";
+  i18n.supportedLocales = [ "en_US.UTF-8/UTF-8" "zh_CN.UTF-8/UTF-8" ];
+  i18n.inputMethod = {
+    enable = true;
+    type = "fcitx5";
+    fcitx5 = {
+      waylandFrontend = true;
+      addons = with pkgs; [
+        qt6Packages.fcitx5-chinese-addons
+        qt6Packages.fcitx5-configtool
+        catppuccin-fcitx5
+      ];
+    };
+  };
+  environment.variables = {
+    GTK_IM_MODULE = "fcitx";
+    QT_IM_MODULES = "wayland;fcitx";
+    XMODIFIERS = "@im=fcitx";
+    SDL_IM_MODULE = "fcitx";
+    GLFW_IM_MODULE = "ibus";
+    CUDA_PATH = "${pkgs.cudaPackages.cudatoolkit}";
+    CUDA_HOME = "${pkgs.cudaPackages.cudatoolkit}";
+    LD_LIBRARY_PATH = "${pkgs.cudaPackages.cudatoolkit}/lib:/run/opengl-driver/lib";
+  };
+
+  hardware.enableRedistributableFirmware = true;
+  hardware.cpu.intel.updateMicrocode = true;
+  hardware.bluetooth.enable = true;
+  hardware.bluetooth.powerOnBoot = true;
+  hardware.i2c.enable = true;
+  services.libinput.enable = true;
+  services.fprintd.enable = true;
+
+  # The P53 is in hybrid-GPU mode.
+  services.xserver.videoDrivers = [ "nvidia" ];
+  hardware.nvidia = {
+    modesetting.enable = true;
+    powerManagement.enable = true;
+    powerManagement.finegrained = true;
+    open = false;
+    package = config.boot.kernelPackages.nvidiaPackages.latest;
+    prime = {
+      offload = {
+        enable = true;
+        enableOffloadCmd = true;  # 安装 nvidia-offload 命令
+      };
+      intelBusId = "PCI:0:2:0";
+      nvidiaBusId = "PCI:1:0:0";
+    };
+  };
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+    extraPackages = with pkgs; [
+      intel-media-driver       # iHD，Broadwell(2014) 及更新核显优先
+      intel-vaapi-driver       # i965 兼容（可选，遇到旧编码问题再保留/使用）
+      libva-vdpau-driver
+      libvdpau-va-gl
+      # 若不需要 NVIDIA VA-API 解码，可去掉下面这一行
+      nvidia-vaapi-driver
+    ];
+  };
+
+  environment.sessionVariables = {
+    LIBVA_DRIVER_NAME = "iHD";
+    # 仅当你保留 nvidia-vaapi-driver 并使用它时需要
+    # NVD_BACKEND = "direct";
+  };
+
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+    wireplumber.enable = true;
+  };
+
+  programs.hyprland.enable = true;
+  xdg.portal = {
+    enable = true;
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+  };
+  services.greetd = {
+    enable = true;
+    settings.default_session = {
+      command = "${pkgs.cage}/bin/cage -s -- ${pkgs.foot}/bin/foot -F -f 'monospace:size=16' -- ${pkgs.tuigreet}/bin/tuigreet --time --asterisks --greeting 'ThinkPad P53 · NixOS' --theme 'border=magenta;text=cyan;prompt=green;time=red' --cmd start-hyprland";
+      user = "greeter";
+    };
+  };
+
+  security.polkit.enable = true;
+  security.pam.services.greetd.enableGnomeKeyring = true;
+  services.gnome.gnome-keyring.enable = true;
+  services.upower.enable = true;
+  services.power-profiles-daemon.enable = true;
+  services.udisks2.enable = true;
+  services.gvfs.enable = true;
+  services.tumbler.enable = true;
+  services.fwupd.enable = true;
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+    openFirewall = true;
+  };
+  services.samba-wsdd.enable = true;
+  programs.dconf.enable = true;
+  programs.thunar = {
+    enable = true;
+    plugins = [ pkgs.thunar-archive-plugin pkgs.thunar-volman ];
+  };
+  programs.steam.enable = true;
+  programs.gpu-screen-recorder.enable = true;
+  programs.nix-ld.enable = true;
+
+  # Redundancy, scheduled scrub/trim and local snapshots. sync stays "standard".
+  services.zfs.autoScrub.enable = true;
+  services.zfs.trim.enable = true;
+  services.zfs.autoSnapshot = {
+    enable = true;
+    frequent = 4;
+    hourly = 24;
+    daily = 14;
+    weekly = 8;
+    monthly = 6;
+  };
+  services.smartd.enable = true;
+  zramSwap = {
+    enable = true;
+    memoryPercent = 30;
+    algorithm = "zstd";
+  };
+
+  programs.fish.enable = true;
+  security.sudo.wheelNeedsPassword = false;
+  users.users.hougelangley = {
+    isNormalUser = true;
+    uid = 1000;
+    extraGroups = [ "wheel" "networkmanager" "video" "input" "i2c" "docker" ];
+    shell = pkgs.fish;
+    linger = true;
+  };
+
+  fonts.packages = with pkgs; [
+    noto-fonts
+    noto-fonts-cjk-sans
+    noto-fonts-cjk-serif
+    noto-fonts-color-emoji
+    nerd-fonts.jetbrains-mono
+    nerd-fonts.fira-code
+    nerd-fonts.caskaydia-cove
+    material-symbols
+    rubik
+    wqy_microhei
+    wqy_zenhei
+  ];
+  fonts.fontconfig.defaultFonts = {
+    sansSerif = [ "WenQuanYi Micro Hei" ];
+    serif = [ "WenQuanYi Zen Hei" ];
+    monospace = [ "FiraCode Nerd Font Mono" "WenQuanYi Micro Hei Mono" ];
+    emoji = [ "Noto Color Emoji" ];
+  };
+  qt.enable = true;
+  environment.sessionVariables.NIXOS_OZONE_WL = "1";
+
+  services.v2raya = {
+    enable = true;
+    package = v2rayaLatest;
+  };
+
+  virtualisation.docker = {
+    enable = true;
+    storageDriver = "zfs";
+    autoPrune = {
+      enable = true;
+      dates = "weekly";
+    };
+    daemon.settings.dns = [ "223.5.5.5" "1.1.1.1" ];
+  };
+  services.zerotierone.enable = true;
+  services.zerotierone.joinNetworks = (import ./secrets/zerotier.nix).zerotierNetworks;
+
+  environment.systemPackages = with pkgs; [
+    git vim wget curl openssl
+    polkit_gnome
+    glib
+    gcc gdb scons
+    bluez
+    android-tools
+    zfs
+    nvme-cli
+    nvtop
+    cudaPackages.cudatoolkit
+    dshDesktop
+    v2rayaLatest
+    v2rayaCoreLatest
+    smartmontools
+    sanoid
+    rsync
+    libva-utils
+    (pkgs.writeShellScriptBin "procps-uptime" ''exec ${pkgs.procps}/bin/uptime "$@"'')
+  ];
+
+  system.stateVersion = "25.11";
+}

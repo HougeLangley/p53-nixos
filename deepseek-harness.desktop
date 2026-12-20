@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DeepSeek Harness
+Comment=DeepSeek Harness Desktop
+Exec=deepseek-harness-desktop
+Icon=deepseek-harness-desktop
+StartupWMClass=DSH Tauri
+Terminal=false
+Categories=Development;Utility;
+StartupNotify=true
