@@ -13,11 +13,11 @@
 ## NVIDIA 与 CUDA 最终形态
 
 - GPU：Quadro RTX 4000 Mobile / TU104GLM，PCI `0000:01:00.0`。
-- 当前（Generation 38，2026-12-21 起；nvdriver 自 Generation 37 启用）内核态使用开源 nvdriver `nvidia_rs.ko`（master `f691271c`，绑定内核 `7.3.9-xanmod1`），用户态与 GSP 使用官方 `580.196.07`；`nvidia-smi` 报告 Driver/CUDA/GSP `580.196.07`/`13.0`/`580.196.07`。Generation 35 保留官方 NVIDIA `620.85.02` 作为回滚世代；`configurationLimit = 5`，当前启动菜单保留 Generation 34–38，确保官方回滚锚点不被新增世代挤出。
+- 当前（Generation 38，2026-12-21 起；nvdriver 自 Generation 37 启用）内核态使用开源 nvdriver `nvidia_rs.ko`（master `f691271c`，绑定内核 `7.3.9-xanmod1`），用户态与 GSP 使用官方 `580.196.07`；`nvidia-smi` 报告 Driver/CUDA/GSP `580.196.07`/`13.0`/`580.196.07`。长期方向为 nvdriver Rust 驱动；Generation 35 仅作过渡期官方 NVIDIA `620.85.02` 回滚锚点，阶段 3 退役。2026-12-21 已淘汰 Generation 23–34、36，三份 ESP 当前仅保留 **35 / 37 / 38**；`configurationLimit = 5` 暂为过渡上限，Generation 35 退役后降为 3。迁移路线见 Obsidian《规划：闭源驱动退场与 nvdriver 迁移路线（2026-12-21）》。
 - CUDA `13.5.79` 已安装，`nvcc` 编译通过；CUDA 冒烟（vector add、managed memory、stream）、cuBLAS 512×512 SGEMM、pinned H2D/D2D/D2H 与 `cudaMalloc` 至 6144 MiB 全部通过（mismatches=0）。官方 620.85.02 下的 `CUDA_DEVICES=1`、`GPU=Quadro RTX 4000 CC=7.5` 验证保留在 Generation 35。
 - Vulkan 测试环境（Generation 38）：`configuration.nix` 的 `systemPackages` 增加 `vulkan-tools`（1.4.363.0，提供 `vkcube` 与 `vulkaninfo`）和 `vulkan-loader`。Wayland 下 `vkcube --c 5 --width 320 --height 240` 默认选择 Intel UHD 630（Mesa 26.3.2，Vulkan 1.4.363）并退出 0。NVIDIA ICD（`/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json` → `libGLX_nvidia.so.0`）在仅加载计算模块时使 `vulkaninfo` 崩溃（`VK_KHR_display`: `vkGetPhysicalDeviceDisplayPropertiesKHR failed with ERROR_UNKNOWN`，rc 139）；待 nvdriver DRM/modeset 可用后再验证 NVIDIA Vulkan。Vulkan 测试请用 `VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json` 强制 Intel ICD。
 - 已声明 `CUDA_PATH/CUDA_HOME`，并将 toolkit 与 `/run/opengl-driver/lib` 一并纳入运行库路径，避免用户态链接偏差。
-- nvdriver 已于 2026-12-20 在 bare-metal 混合显卡模式下重新实验成功：仅加载 `nvidia_rs.ko`（未加载 DRM/modeset/peermem），内屏与桌面仍走 Intel i915；NVIDIA 外接显示、PRIME、NVENC/NVDEC、suspend/resume、干净 `rmmod` 尚未验证。**升级内核/nixpkgs 前必须先回退官方驱动或按新内核重编 `.ko`。** 配置源为 `/etc/nixos/nvdriver-test.nix` 与 `/etc/nixos/configuration.nix:64`，回退可删除该 import 或启动选 Generation 35。上游记录：issue #2098、PR #2099。
+- nvdriver 已于 2026-12-20 在 bare-metal 混合显卡模式下重新实验成功：仅加载 `nvidia_rs.ko`（未加载 DRM/modeset/peermem），内屏与桌面仍走 Intel i915；NVIDIA 外接显示、PRIME、NVENC/NVDEC、suspend/resume、干净 `rmmod` 尚未验证。**升级内核/nixpkgs 时优先按新内核重编 `.ko`；只有重编失败、需要恢复时才临时回退官方驱动。** 配置源为 `/etc/nixos/nvdriver-test.nix` 与 `/etc/nixos/configuration.nix:64`，临时回退可重启选 Generation 35 或删除该 import；当前上一 nvdriver 世代为 Generation 37。上游记录：issue #2098、PR #2099。
 
 ## ZFS 与启动冗余
 
@@ -25,7 +25,7 @@
 - `tank`：两块 1TB 盘的剩余空间组成双向镜像，挂载 `/DATA` 与 Docker。
 - 全部启用 LZ4、校验、autotrim、标准 sync；未以关闭同步写换取虚假跑分。
 - `/nix` 不做高频快照；其余系统数据与 home 按周期快照，已启用自动 scrub。
-- 三块盘各有 2 GiB ESP，均同步 5 个 NixOS 世代（当前 34/35/36/37/38）；备用挂载带 `nofail`。
+- 三块盘各有 2 GiB ESP，均同步 3 个 NixOS 世代（当前 **35 / 37 / 38**；已淘汰 23–34、36）；备用挂载带 `nofail`。
 
 ## 软件与服务
 
