@@ -7,8 +7,9 @@
 | 系统 | NixOS 27.05（Axolotl），Flakes + home-manager |
 | 内核 | Xanmod 7.3.9，Clang/LLVM 23.1.6 编译 |
 | 桌面 | Hyprland + Caelestia，1920×1080@60，scale=1；有线与 Wi-Fi 图标上下排列 |
-| NVIDIA | Generation 37 使用 nvdriver `nvidia_rs.ko`（master `f691271c`）+ 官方 `580.196.07` 用户态/GSP；Generation 35 保留官方 620.85.02 回滚世代 |
+| NVIDIA | Generation 38 使用 nvdriver `nvidia_rs.ko`（master `f691271c`）+ 官方 `580.196.07` 用户态/GSP；Generation 35 保留官方 620.85.02 回滚世代 |
 | CUDA | 13.5.79；nvcc 编译通过；nvidia-smi、CUDA 冒烟、cuBLAS 512×512 SGEMM、pinned 拷贝与显存分配至 6144 MiB 已通过 |
+| Vulkan | `vulkan-tools` 1.4.363.0（`vkcube`、`vulkaninfo`）+ `vulkan-loader`；Wayland 下 `vkcube --c 5` 选择 Intel UHD 630 通过；NVIDIA ICD 在仅加载 nvdriver 计算模块时使 `vulkaninfo` 崩溃（rc 139），测试需用 `VK_DRIVER_FILES` 指向 Intel ICD |
 | 输入法 | fcitx5 + 中文拼音；统一 Catppuccin Mocha Sky 暗黑主题 |
 | 代理 | 官方 v2rayA 2.5.18，`127.0.0.1:2017` |
 | 桌面 AI | DeepSeek Harness Desktop 0.38.1（dsh-tauri Linux x64） |
@@ -20,7 +21,7 @@
 
 - `rpool`：三块 NVMe 三向镜像，系统、Nix store 与 home。
 - `tank`：两块大盘剩余空间双向镜像，用于 `/DATA` 和 Docker。
-- 三块 ESP 均同步 3 个 NixOS 启动世代，当前为 35/36/37（Generation 35 为官方 NVIDIA 620.85.02 回滚世代）。
+- 三块 ESP 均同步 5 个 NixOS 启动世代，当前为 34/35/36/37/38（`configurationLimit = 5`；Generation 35 为官方 NVIDIA 620.85.02 回滚世代，保留它不被新增世代挤出）。
 - ZFS 自动快照、scrub、autotrim 均启用；`/nix` 不做高频快照。
 - 最近 home 可用空间约 381 GB，`/DATA` 可用空间约 440 GB。
 
@@ -78,7 +79,9 @@ sudo nixos-rebuild test --flake /etc/nixos#p53
 
 ## 四、NVIDIA / CUDA / 内核更新
 
-- 当前 Generation 37 内核态是 nvdriver（`/etc/nixos/nvdriver-test.nix`，`nvidia_rs.ko` 绑定内核 `7.3.9-xanmod1`），用户态与 GSP 为官方 `580.196.07`；CUDA 为 `13.5.79`。
+- 当前 Generation 38（2026-12-21 起）在 Generation 37 基础上增加 `vulkan-tools` / `vulkan-loader` 并扩大回滚世代保留数；nvdriver 内核模块未变。
+- 当前内核态是 nvdriver（`/etc/nixos/nvdriver-test.nix`，`nvidia_rs.ko` 绑定内核 `7.3.9-xanmod1`），用户态与 GSP 为官方 `580.196.07`；CUDA 为 `13.5.79`。
+- Vulkan 测试：优先 Intel 核显；`vkcube --c 5 --width 320 --height 240` 已通过；`vulkaninfo --summary` 默认/强制 NVIDIA ICD 会因 `VK_KHR_display` 段错误（nvidia_rs 未加载 DRM/modeset），安全命令见 Obsidian《操作：Vulkan 与 vkcube 测试环境（2026-12-21）》。
 - **升级内核/nixpkgs 前必须先回退官方驱动**（重启选 Generation 35，或从 `/etc/nixos/configuration.nix:64` 去掉 `./nvdriver-test.nix` 后 `nixos-rebuild boot`），或按新内核重编 `nvidia_rs.ko` 后再 `boot`；不要把旧 `.ko` 带入新内核。
 - Xanmod 由 `linux_xanmod_latest` 提供，使用 `llvmPackages_latest.stdenv` 编译；大版本升级前保留当前与 Generation 35 回滚世代。
 
@@ -139,6 +142,7 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 ```
 
 - 系统回滚：`sudo nixos-rebuild switch --rollback`，或在启动菜单选择上一世代；nvdriver 异常优先重启选 **Generation 35**（官方 NVIDIA 620.85.02）。
+- 启动项数量：`boot.loader.systemd-boot.configurationLimit = 5`（`configuration.nix:73`），保留 5 个世代，确保 Generation 35 回滚锚点不被新增世代挤出。更新前不要清理旧世代或运行 `nix-collect-garbage -d`。
 - 只有在确认需要回滚用户文件时才使用 `zfs rollback`；不要用它代替 NixOS 世代回滚。
 
 ## 建议节奏
@@ -149,7 +153,7 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 
 ## 垃圾回收与启动世代
 
-- `boot.loader.systemd-boot.configurationLimit = 3`，默认保留当前世代和最近两个回滚世代。
+- `boot.loader.systemd-boot.configurationLimit = 5`，保留当前世代和最近四个回滚世代，确保官方回滚锚点 Generation 35 不被挤出。
 - 先重建裁剪启动菜单，再明确删除更早的系统世代，最后执行 `nix-collect-garbage` 与 `nix-store --optimise`。
 - 不使用会删除全部旧世代引用的 `nix-collect-garbage -d`，避免破坏保留的回滚项。
-- 本轮结果：Nix 释放 61.3 GiB、去重释放 1.2 GiB、Docker 回收 3.249 GB；三个 ESP 均为 3 个 NixOS 启动项（当前 35/36/37）。更详细的 nvdriver 配置、验证与回退见 Obsidian《实验：nvdriver 替换官方驱动成功（2026-12-20）》与《系统：完整更新方案》。
+- 本轮结果：Nix 释放 61.3 GiB、去重释放 1.2 GiB、Docker 回收 3.249 GB；三个 ESP 均为 5 个 NixOS 启动项（当前 34/35/36/37/38）。更详细的 nvdriver 配置、验证与回退见 Obsidian《实验：nvdriver 替换官方驱动成功（2026-12-20）》与《系统：完整更新方案》，Vulkan/vkcube 见《操作：Vulkan 与 vkcube 测试环境（2026-12-21）》。

@@ -68,7 +68,9 @@ in
     pkgs.linux_xanmod_latest.override { stdenv = pkgs.llvmPackages_latest.stdenv; }
   );
   boot.loader.systemd-boot.enable = true;
-  boot.loader.systemd-boot.configurationLimit = 3;
+  # Keep the official-driver Generation 35 rollback entry available alongside
+  # newer generations while nvdriver is under active validation.
+  boot.loader.systemd-boot.configurationLimit = 5;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.extraInstallCommands = ''
     for esp in /boot-fallback/nvme1 /boot-fallback/nvme2; do
@@ -317,6 +319,8 @@ in
     sanoid
     rsync
     libva-utils
+    vulkan-tools
+    vulkan-loader
     (pkgs.writeShellScriptBin "procps-uptime" ''exec ${pkgs.procps}/bin/uptime "$@"'')
   ];
 
