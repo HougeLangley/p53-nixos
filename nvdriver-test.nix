@@ -5,12 +5,18 @@ let
   nvdriverModule = pkgs.runCommand "nvdriver-kmod-${modDir}" {
     pname = "nvdriver-kmod";
     version = "0.4.0-git.f691271";
-    src = ./nvdriver/nvidia_rs.ko;
+    core = ./nvdriver/nvidia_rs.ko;
+    modeset = ./nvdriver/nvidia_rs_modeset.ko;
+    drm = ./nvdriver/nvidia_rs_drm.ko;
     cert = ./nvdriver/nvidia_rs.ko.cer;
     dontUnpack = true;
   } ''
-    install -Dm644 "$src" "$out/lib/modules/${modDir}/extra/nvidia_rs.ko"
+    install -Dm644 "$core" "$out/lib/modules/${modDir}/extra/nvidia_rs.ko"
+    install -Dm644 "$modeset" "$out/lib/modules/${modDir}/extra/nvidia_rs_modeset.ko"
+    install -Dm644 "$drm" "$out/lib/modules/${modDir}/extra/nvidia_rs_drm.ko"
     install -Dm644 "$cert" "$out/lib/modules/${modDir}/extra/nvidia_rs.ko.cer"
+    install -Dm644 "$cert" "$out/lib/modules/${modDir}/extra/nvidia_rs_modeset.ko.cer"
+    install -Dm644 "$cert" "$out/lib/modules/${modDir}/extra/nvidia_rs_drm.ko.cer"
   '';
 in
 {
@@ -22,7 +28,7 @@ in
     "nvidia" "nvidia_uvm" "nvidia_modeset" "nvidia_drm"
   ];
   boot.extraModulePackages = [ nvdriverModule ];
-  boot.kernelModules = [ "nvidia_rs" ];
+  boot.kernelModules = [ "nvidia_rs" "nvidia_rs_modeset" "nvidia_rs_drm" ];
   boot.extraModprobeConfig = lib.mkAfter ''
     options nvidia_rs pci_target=0000:01:00.0 runtime_engines=1 ga10x_gsp=1 driver_version=580.196.07 uvm_sysfs_compat=1
   '';

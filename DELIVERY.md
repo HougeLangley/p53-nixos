@@ -13,12 +13,12 @@
 ## NVIDIA 与 CUDA 最终形态
 
 - GPU：Quadro RTX 4000 Mobile / TU104GLM，PCI `0000:01:00.0`。
-- 当前（Generation 38，2026-12-21 起；nvdriver 自 Generation 37 启用）内核态使用开源 nvdriver `nvidia_rs.ko`（master `f691271c`，绑定内核 `7.3.9-xanmod1`），用户态与 GSP 使用官方 `580.196.07`；`nvidia-smi` 报告 Driver/CUDA/GSP `580.196.07`/`13.0`/`580.196.07`。长期方向为 nvdriver Rust 驱动；Generation 35 仅作过渡期官方 NVIDIA `620.85.02` 回滚锚点，阶段 3 退役。2026-12-21 已淘汰 Generation 23–34、36，三份 ESP 当前仅保留 **35 / 37 / 38**；`configurationLimit = 5` 暂为过渡上限，Generation 35 退役后降为 3。迁移路线见 Obsidian《规划：闭源驱动退场与 nvdriver 迁移路线（2026-12-21）》。
+- 当前（**Generation 39**，2026-12-21 06:27 实机验证；nvdriver 自 Generation 37 启用）内核态使用开源 nvdriver `nvidia_rs.ko` + `nvidia_rs_modeset.ko` + `nvidia_rs_drm.ko`（集成 master `6299a01b` + PR #1241 + #1785 + #2097，绑定内核 `7.3.9-xanmod1`），用户态与 GSP 使用官方 `580.196.07`；`nvidia-smi` 报告 Driver/CUDA/GSP `580.196.07`/`13.0`/`580.196.07`。长期方向为 nvdriver Rust 驱动；Generation 35 仅作过渡期官方 NVIDIA `620.85.02` 回滚锚点，阶段 3 退役。2026-12-21 已淘汰 Generation 23–34、36、37，三份 ESP 当前仅保留 **35 / 38 / 39**（默认 39）；`configurationLimit = 5` 暂为过渡上限，Generation 35 退役后降为 3。迁移路线见 Obsidian《规划：闭源驱动退场与 nvdriver 迁移路线（2026-12-21）》。
 - CUDA `13.5.79` 已安装，`nvcc` 编译通过；CUDA 冒烟（vector add、managed memory、stream）、cuBLAS 512×512 SGEMM、pinned H2D/D2D/D2H 与 `cudaMalloc` 至 6144 MiB 全部通过（mismatches=0）。官方 620.85.02 下的 `CUDA_DEVICES=1`、`GPU=Quadro RTX 4000 CC=7.5` 验证保留在 Generation 35。
-- Vulkan 测试环境（Generation 38）：`configuration.nix` 的 `systemPackages` 增加 `vulkan-tools`（1.4.363.0，提供 `vkcube` 与 `vulkaninfo`）和 `vulkan-loader`。Wayland 下 `vkcube --c 5 --width 320 --height 240` 默认选择 Intel UHD 630（Mesa 26.3.2，Vulkan 1.4.363）并退出 0。NVIDIA ICD（`/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json` → `libGLX_nvidia.so.0`）在仅加载计算模块时使 `vulkaninfo` 崩溃（`VK_KHR_display`: `vkGetPhysicalDeviceDisplayPropertiesKHR failed with ERROR_UNKNOWN`，rc 139）；待 nvdriver DRM/modeset 可用后再验证 NVIDIA Vulkan。Vulkan 测试请用 `VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json` 强制 Intel ICD。
+- **Vulkan/WSI（Generation 39 已打通）**：`vkcube --gpu_number 1 --c 120` 选择 NVIDIA Quadro RTX 4000（TU104GLM，Vulkan 1.4.312，Wayland WSI）退出码 0；`VK_ICD_FILENAMES=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json vulkaninfo --summary` 退出码 0；`nvidia-smi` 显示 580.196.07，`/dev/dri/card0` 为 `nvidia_rs`、`/dev/dri/renderD129` 为 NVIDIA、`/dev/nvidia-modeset` 存在，`nvdriver-devnodes.service` active。内屏仍由 Intel i915 扫描输出，NVIDIA 负责渲染，属于混合模式 WSI。DP/HDMI 外接显示器仍 disconnected，未验证直接物理屏输出；Vulkan 默认仍可选 Intel UHD 630，测试 NVIDIA 时用 `--gpu_number 1`。
 - 已声明 `CUDA_PATH/CUDA_HOME`，并将 toolkit 与 `/run/opengl-driver/lib` 一并纳入运行库路径，避免用户态链接偏差。
-- nvdriver 已于 2026-12-20 在 bare-metal 混合显卡模式下重新实验成功：仅加载 `nvidia_rs.ko`（未加载 DRM/modeset/peermem），内屏与桌面仍走 Intel i915；NVIDIA 外接显示、PRIME、NVENC/NVDEC、suspend/resume、干净 `rmmod` 尚未验证。**升级内核/nixpkgs 时优先按新内核重编 `.ko`；只有重编失败、需要恢复时才临时回退官方驱动。** 配置源为 `/etc/nixos/nvdriver-test.nix` 与 `/etc/nixos/configuration.nix:64`，临时回退可重启选 Generation 35 或删除该 import；当前上一 nvdriver 世代为 Generation 37。上游记录：issue #2098、PR #2099。
-- **Vulkan 边界（2026-12-21）**：`vkcube --gpu_number 1` 选择 NVIDIA Quadro RTX 4000 后报 `Could not find both graphics and present queues`；Vulkan 探针确认 `vkCreateDevice`、buffer 分配/映射成功，但 NVIDIA 设备在 Wayland 上 `vkGetPhysicalDeviceSurfaceSupportKHR=0`、`presentModes=0`，`/dev/dri` 无 NVIDIA DRM 节点（仅 Intel `card1`/`renderD128`）。根因是 Turing DRM/modeset/display/WSI 尚未实现/加载（上游 Turing DRM/display 25% offline）；当前 Vulkan 呈现/`vkcube` 使用 Intel iGPU，固定 `VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json`。
+- nvdriver 已于 2026-12-20 在 bare-metal 混合显卡模式下重新实验成功，并在 2026-12-21 Generation 39 打通 Turing DRM/modeset + Vulkan Wayland WSI（`vkcube --gpu_number 1` 可用）；使用 `nvidia_rs.ko`/`nvidia_rs_modeset.ko`/`nvidia_rs_drm.ko`，未加载 `nvidia_rs_peermem.ko`。内屏与桌面仍由 Intel i915 扫描输出；NVIDIA 外接物理显示器（DP/HDMI）、PRIME scanout、NVENC/NVDEC、suspend/resume、干净 `rmmod` 尚未验证；dmesg 有良性 `RM_CONTROL ... status=0x56` 日志，无 Oops。**升级内核/nixpkgs 时优先按新内核重编三块 `.ko`；只有重编失败、需要恢复时才临时回退官方驱动。** 配置源为 `/etc/nixos/nvdriver-test.nix` 与 `/etc/nixos/configuration.nix:64`；回退可在启动菜单选 Generation 38（nvdriver 上一代，计算）或 Generation 35（官方 620.85.02 过渡锚点）。上游记录：issue #2098、PR #2099，并已用集成分支验证 #1241/#1785/#2097。
+- **Vulkan 边界后续（历史）**：Generation 38 时 `vkcube --gpu_number 1` 报 `Could not find both graphics and present queues`、NVIDIA ICD `vulkaninfo` 段错误（缺 DRM/modeset）；该问题已由 Generation 39 的 `nvidia_rs_modeset` + `nvidia_rs_drm` 解决。
 
 ## ZFS 与启动冗余
 
@@ -26,7 +26,7 @@
 - `tank`：两块 1TB 盘的剩余空间组成双向镜像，挂载 `/DATA` 与 Docker。
 - 全部启用 LZ4、校验、autotrim、标准 sync；未以关闭同步写换取虚假跑分。
 - `/nix` 不做高频快照；其余系统数据与 home 按周期快照，已启用自动 scrub。
-- 三块盘各有 2 GiB ESP，均同步 3 个 NixOS 世代（当前 **35 / 37 / 38**；已淘汰 23–34、36）；备用挂载带 `nofail`。
+- 三块盘各有 2 GiB ESP，均同步 3 个 NixOS 启动项（当前 **35 / 38 / 39**，默认 39；已淘汰 23–34、36、37）；备用挂载带 `nofail`。
 
 ## 软件与服务
 
@@ -58,3 +58,11 @@
 - ZeroTier 授权已实际完成并为 OK。
 - 密码按用户指定为弱密码；若机器暴露到不可信网络，建议立即更换。
 - ZFS 镜像与快照不是异地备份，重要数据仍应另做离线/异地备份。
+
+## 2026-12-21 06:27 · Generation 39（Turing DRM/modeset + Vulkan WSI 成功）
+
+- 构建：`feat/turing-display-wsi` = master `6299a01b` + PR #1241（Turing C57D/C57E/BlankHeadEvo） + #1785（Wayland WSI ksysmem） + #2097（hotplug）；`nvidia_rs_drm.ko` 缺的 `drm_fbdev_ttm_driver_fbdev_probe` 由 `drm_ttm_helper.ko` 导出，已补 `Module.symvers`。
+- 生成 Generation 39 `/nix/store/yp541k316j352jzfjxxz9bxl6cpc2576-nixos-system-p53-27.05.19800101.dirty`；三模块随系统加载：`nvidia_rs`、`nvidia_rs_modeset`、`nvidia_rs_drm`；`nvidia-devnodes.service` active。
+- 实机验收（boot_id `0d808fd1-978f-4686-859c-2ca087f1b249`，06:27 CST）：`card0` driver `nvidia_rs`（PCI `0000:01:00.0`），`renderD129`，`/dev/nvidia-modeset`；`nvidia-smi` 580.196.07 / 8192 MiB；`vkcube --gpu_number 1 --c 120` rc=0（Wayland WSI，Vulkan 1.4.312，DiscreteGpu）；NVIDIA ICD `vulkaninfo --summary` rc=0；用户目视确认 vkcube 显示（截图 `/home/hougelangley/.cache/caelestia/screenshots/20261221062923`）；无 Oops/BUG/panic，`tainted=12288`（out-of-tree + unsigned，符合预期）；dmesg 有 `RM_CONTROL cmd=0x2080852f status=0x56` 等良性日志。
+- 边界：NVIDIA 外接物理 DP/HDMI（当前 disconnected）未验证；`nvidia_rs_peermem` 未加载；NVENC/NVDEC、suspend/resume、干净 `rmmod`、完整 25/25 CUDA parity 未验证。
+- 退役：已删除 Generation 37；三份 ESP 为 35 / 38 / 39，默认 39；下一步在 Generation 39 稳定后退役 Generation 35 并把 `configurationLimit` 从 5 降为 3。

@@ -7,9 +7,9 @@
 | 系统 | NixOS 27.05（Axolotl），Flakes + home-manager |
 | 内核 | Xanmod 7.3.9，Clang/LLVM 23.1.6 编译 |
 | 桌面 | Hyprland + Caelestia，1920×1080@60，scale=1；有线与 Wi-Fi 图标上下排列 |
-| NVIDIA | Generation 38 使用 nvdriver `nvidia_rs.ko`（master `f691271c`）+ 官方 `580.196.07` 用户态/GSP；长期方向为 nvdriver Rust 驱动，Generation 35 仅作过渡期官方 620.85.02 回滚锚点（阶段 3 退役） |
+| NVIDIA | Generation 39 使用 nvdriver `nvidia_rs.ko` + `nvidia_rs_modeset.ko` + `nvidia_rs_drm.ko`（集成分支 = master `6299a01b` + PR #1241 + #1785 + #2097）+ 官方 `580.196.07` 用户态/GSP；长期方向为 nvdriver Rust 驱动，Generation 35 仅作过渡期官方 620.85.02 回滚锚点（阶段 3 退役） |
 | CUDA | 13.5.79；nvcc 编译通过；nvidia-smi、CUDA 冒烟、cuBLAS 512×512 SGEMM、pinned 拷贝与显存分配至 6144 MiB 已通过 |
-| Vulkan | `vulkan-tools` 1.4.363.0（`vkcube`、`vulkaninfo`）+ `vulkan-loader`；Wayland 下 `vkcube --c 5` 选择 Intel UHD 630 通过；NVIDIA ICD 在仅加载 nvdriver 计算模块时使 `vulkaninfo` 崩溃（rc 139），测试需用 `VK_DRIVER_FILES` 指向 Intel ICD |
+| Vulkan | `vulkan-tools` 1.4.363.0（`vkcube`、`vulkaninfo`）+ `vulkan-loader`；Generation 39 已打通 NVIDIA Wayland WSI：`vkcube --gpu_number 1 --c 120` rc=0（Vulkan 1.4.312，DiscreteGpu），NVIDIA ICD `vulkaninfo --summary` rc=0；Intel UHD 630 仍可用于默认/核显 |
 | 输入法 | fcitx5 + 中文拼音；统一 Catppuccin Mocha Sky 暗黑主题 |
 | 代理 | 官方 v2rayA 2.5.18，`127.0.0.1:2017` |
 | 桌面 AI | DeepSeek Harness Desktop 0.38.1（dsh-tauri Linux x64） |
@@ -21,7 +21,7 @@
 
 - `rpool`：三块 NVMe 三向镜像，系统、Nix store 与 home。
 - `tank`：两块大盘剩余空间双向镜像，用于 `/DATA` 和 Docker。
-- 三块 ESP 均同步 3 个 NixOS 启动世代，当前为 **35 / 37 / 38**（默认 38；Generation 35 = 官方 NVIDIA 620.85.02 过渡回滚锚点，Generation 37 = nvdriver 上一代，Generation 38 = 当前 nvdriver + vkcube）；已淘汰 23–34、36。`configurationLimit = 5` 暂为过渡期上限，阶段 3 退役 Generation 35 后降为 3。迁移路线见 Obsidian《规划：闭源驱动退场与 nvdriver 迁移路线（2026-12-21）》。
+- 三块 ESP 均同步 3 个 NixOS 启动世代，当前为 **35 / 38 / 39**（默认 39；Generation 35 = 官方 NVIDIA 620.85.02 过渡回滚锚点，Generation 38 = nvdriver 计算上一代，Generation 39 = 当前 nvdriver + DRM/modeset + Vulkan WSI）；已淘汰 23–34、36、37。`configurationLimit = 5` 暂为过渡期上限，阶段 3 退役 Generation 35 后降为 3。迁移路线见 Obsidian《规划：闭源驱动退场与 nvdriver 迁移路线（2026-12-21）》。
 - ZFS 自动快照、scrub、autotrim 均启用；`/nix` 不做高频快照。
 - 最近 home 可用空间约 381 GB，`/DATA` 可用空间约 440 GB。
 
@@ -79,9 +79,9 @@ sudo nixos-rebuild test --flake /etc/nixos#p53
 
 ## 四、NVIDIA / CUDA / 内核更新
 
-- 当前 Generation 38（2026-12-21 起）在 Generation 37 基础上增加 `vulkan-tools` / `vulkan-loader` 并扩大回滚世代保留数；nvdriver 内核模块未变。
+- 当前 Generation 39（2026-12-21 06:27 实机验收）在 Generation 38 基础上加入 nvdriver 显示栈：`nvidia_rs_modeset.ko`（Turing C57D/C57E）与 `nvidia_rs_drm.ko`（`modeset=1 fbdev=0`）；集成分支 `feat/turing-display-wsi` 基于 master `6299a01b`，合并 PR #1241/#1785/#2097；`nvidia_rs_drm.ko` 的 `drm_fbdev_ttm_driver_fbdev_probe` 依赖来自 `drm_ttm_helper.ko`，已在 `/tmp/kbuild/Module.symvers` 补齐。`vkcube --gpu_number 1` 在 Wayland 的 NVIDIA Quadro RTX 4000（Vulkan 1.4.312）上 rc=0，NVIDIA ICD `vulkaninfo --summary` rc=0。
 - 当前内核态是 nvdriver（`/etc/nixos/nvdriver-test.nix`，`nvidia_rs.ko` 绑定内核 `7.3.9-xanmod1`），用户态与 GSP 为官方 `580.196.07`；CUDA 为 `13.5.79`。
-- Vulkan 测试：优先 Intel 核显；`vkcube --c 5 --width 320 --height 240` 已通过；`vulkaninfo --summary` 默认/强制 NVIDIA ICD 会因 `VK_KHR_display` 段错误（nvidia_rs 未加载 DRM/modeset），安全命令见 Obsidian《操作：Vulkan 与 vkcube 测试环境（2026-12-21）》。
+- Vulkan 测试（Generation 39 起）：NVIDIA Wayland WSI 已可用；`vkcube --gpu_number 1 --c 120` 选择 Quadro RTX 4000 并 rc=0，`VK_ICD_FILENAMES=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json vulkaninfo --summary` rc=0；内屏仍由 Intel i915 扫描输出。外接物理 DP/HDMI、PRIME scanout、NVENC/NVDEC、suspend/resume、干净 `rmmod` 尚未验证。
 - **升级内核/nixpkgs 时优先按新内核重编 `nvidia_rs.ko` 后再 `boot`**；只有重编失败、需要恢复时才临时回滚官方驱动（重启选 Generation 35，或从 `/etc/nixos/configuration.nix:64` 去掉 `./nvdriver-test.nix` 后 `nixos-rebuild boot`）。长期方向是 nvdriver Rust 驱动，不得把闭源驱动重新当默认；不要把旧 `.ko` 带入新内核。
 - Xanmod 由 `linux_xanmod_latest` 提供，使用 `llvmPackages_latest.stdenv` 编译；大版本升级前保留当前 nvdriver、上一 nvdriver 与 Generation 35（阶段 3 前）。
 
@@ -96,9 +96,9 @@ zpool status -x
 systemctl reboot
 ```
 
-重启后再检查显示、CUDA 编译和运行结果。若 nvdriver 加载失败或显示/CUDA 异常，先选 Generation 37（上一 nvdriver），必要时选 Generation 35（官方 620.85.02，过渡回滚）；当前未加载 `nvidia_rs_drm/modeset/peermem`，内屏仍由 Intel i915 驱动。
+重启后再检查显示、CUDA 编译和运行结果。若 nvdriver 加载失败或显示/CUDA 异常，先选 Generation 38（nvdriver 上一代，计算），必要时选 Generation 35（官方 620.85.02，过渡回滚）；Generation 39 已加载 `nvidia_rs_drm/modeset`（未加载 peermem），内屏仍由 Intel i915 扫描输出，NVIDIA 负责渲染/Wayland WSI。
 
-**Vulkan/WSI 边界（2026-12-21 实测）**：`vkcube --gpu_number 1` 在 NVIDIA Vulkan 设备上会报 `Could not find both graphics and present queues`；探针确认设备可枚举、`vkCreateDevice` 与显存分配成功，但 `vkGetPhysicalDeviceSurfaceSupportKHR` 对全部队列返回 0 且 `presentModes=0`，`/dev/dri` 只有 Intel `card1`/`renderD128`。根因是 nvdriver 的 Turing DRM/modeset/display/WSI 路径尚未实现或加载（上游 Turing DRM/Display 仍为 25% offline）；NVIDIA Vulkan 当前仅能创建逻辑设备/分配显存，`vkcube` 与 Vulkan 呈现应使用 Intel iGPU（`vkcube --gpu_number 0` 或默认），并固定 `VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json`。`vulkaninfo --summary` 默认使用 NVIDIA ICD 时会在 `VK_KHR_display` 崩溃（用户态 segfault，无内核 Oops），属同一未实现显示路径。
+**Vulkan/WSI 边界（已被 Generation 39 突破）**：Generation 38 时代 `vkcube --gpu_number 1` 报 `Could not find both graphics and present queues`、NVIDIA ICD `vulkaninfo` 在 `VK_KHR_display` 段错误（缺 DRM/modeset）；2026-12-21 06:27 Generation 39 加载 `nvidia_rs_modeset.ko` + `nvidia_rs_drm.ko` 后，`vkcube --gpu_number 1 --c 120` 以 Wayland WSI 在 Quadro RTX 4000 上 rc=0，NVIDIA ICD `vulkaninfo --summary` rc=0。详细验收与截图见 Obsidian《实验：nvdriver Turing DRM 与 Vulkan WSI 成功（Generation 39，2026-12-21）》。
 
 ## 五、DSH 与 v2rayA 手动更新
 
@@ -143,8 +143,8 @@ zpool status -x
 cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 ```
 
-- 系统回滚：`sudo nixos-rebuild switch --rollback`，或在启动菜单选择上一世代；nvdriver 异常优先选 Generation 37，必要时选 Generation 35（官方 NVIDIA 620.85.02）恢复。
-- 启动项数量：`configurationLimit = 5`（`configuration.nix:73`）为过渡期上限；当前实际仅保留 35/37/38 三项（2026-12-21 已淘汰 23–34、36），确保 Generation 35 过渡回滚锚点不被挤出。阶段 3 退役 Generation 35 后降为 3。禁止 `nix-collect-garbage -d`。
+- 系统回滚：`sudo nixos-rebuild switch --rollback`，或在启动菜单选择上一世代；nvdriver 异常优先选 Generation 38（nvdriver 计算），必要时选 Generation 35（官方 NVIDIA 620.85.02）恢复。
+- 启动项数量：`configurationLimit = 5`（`configuration.nix:73`）为过渡期上限；当前实际仅保留 **35/38/39** 三项（2026-12-21 已淘汰 23–34、36、37），确保 Generation 35 过渡回滚锚点不被挤出。阶段 3 退役 Generation 35 后降为 3。禁止 `nix-collect-garbage -d`。
 - 只有在确认需要回滚用户文件时才使用 `zfs rollback`；不要用它代替 NixOS 世代回滚。
 
 ## 建议节奏
@@ -155,7 +155,14 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 
 ## 垃圾回收与启动世代
 
-- `boot.loader.systemd-boot.configurationLimit = 5`（过渡期上限），当前启动项 35/37/38；确保 Generation 35 过渡回滚锚点不被挤出，阶段 3 退役后降为 3。
+- `boot.loader.systemd-boot.configurationLimit = 5`（过渡期上限），当前启动项 **35/38/39**；确保 Generation 35 过渡回滚锚点不被挤出，阶段 3 退役后降为 3。
 - 先重建裁剪启动菜单，再明确删除更早的系统世代，最后执行 `nix-collect-garbage` 与 `nix-store --optimise`。
 - 不使用会删除全部旧世代引用的 `nix-collect-garbage -d`，避免破坏保留的回滚项。
-- 本轮结果：Nix 释放 61.3 GiB、去重释放 1.2 GiB、Docker 回收 3.249 GB；2026-12-21 启动项第一批淘汰后，三个 ESP 均为 3 个 NixOS 启动项（当前 35/37/38，已淘汰 23–34、36）。更详细的 nvdriver 配置、验证与回退见 Obsidian《实验：nvdriver 替换官方驱动成功（2026-12-20）》《规划：闭源驱动退场与 nvdriver 迁移路线（2026-12-21）》与《系统：完整更新方案》，Vulkan/vkcube 见《操作：Vulkan 与 vkcube 测试环境（2026-12-21）》。
+- 本轮结果：Nix 释放 61.3 GiB、去重释放 1.2 GiB、Docker 回收 3.249 GB；2026-12-21 启动项淘汰两批后，三个 ESP 均为 3 个 NixOS 启动项（当前 35/38/39，已淘汰 23–34、36、37）。更详细的 nvdriver 配置、验证与回退见 Obsidian《实验：nvdriver 替换官方驱动成功（2026-12-20）》《规划：闭源驱动退场与 nvdriver 迁移路线（2026-12-21）》与《系统：完整更新方案》，Vulkan/vkcube 见《操作：Vulkan 与 vkcube 测试环境（2026-12-21）》。
+
+## 2026-12-21 06:27 · Generation 39 Turing DRM/modeset 与 Vulkan WSI 验收
+
+- 三块 ESP 启动项：35 / 38 / 39，默认 39；已淘汰 Generation 37（上一代 nvdriver 计算世代）。
+- 配置：`/etc/nixos/nvdriver-test.nix` 打包 `nvidia_rs.ko`、`nvidia_rs_modeset.ko`、`nvidia_rs_drm.ko` 并加入 `boot.kernelModules`；`nvidia_rs_drm.ko` 依赖 `nvidia_rs_modeset` 与 `drm_ttm_helper`。
+- 实机证据：`card0` DRIVER=`nvidia_rs`（PCI 0000:01:00.0），`renderD129`，`/dev/nvidia-modeset`，`nvdriver-devnodes.service` active；`nvidia-smi` 580.196.07 / 8192 MiB；`vkcube --gpu_number 1 --c 120` rc=0；NVIDIA ICD `vulkaninfo --summary` rc=0；用户目视 vkcube 正常；无 Oops/BUG/panic，tainted=12288（预期）。
+- 边界：NVIDIA 外接物理 DP/HDMI、PRIME scanout、NVENC/NVDEC、suspend/resume、干净 `rmmod`、完整 CUDA parity 套件未验证；dmesg 有 `RM_CONTROL ... status=0x56` 良性日志。
