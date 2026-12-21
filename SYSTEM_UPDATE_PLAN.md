@@ -1,6 +1,6 @@
 # ThinkPad P53 · 完整系统状态与更新方案
 
-> **最新状态（2026-12-21 20:08，Generation 40）**：nvdriver 栈新增 PR #1529（mem_mapper 队列满修复），解决 Expedition 33 启动 GPUCrash；当前 Generation 40 为默认/运行世代。已退役最后一个官方闭源锚点 Generation 35；三份 ESP 与 profile 只保留 **Generation 38 / 39 / 40**，不再有官方 620.85.02 启动回滚项。回滚使用 Generation 39（DRM/Vulkan，含 mem_mapper bug）或 Generation 38（nvdriver 计算基线）。PR #1529 验证评论：<https://github.com/nvdriver/nvdriver/pull/1529#issuecomment-7911504297>。下文旧版 35/39 回滚描述仅作历史参考。
+> **最新状态（2026-12-21 21:27，Generation 41）**：已安装整套 WPS 365 中文办公套件 `wpsoffice-cn` 12.1.2.29183，`nixos-rebuild test` 与 `switch` 均成功；当前与默认 **Generation 41**。三份 ESP 与 profile 保留 **Generation 38 / 39 / 40 / 41**（Generation 38 = nvdriver 计算基线，39 = nvdriver DRM/modeset/Vulkan，40 = PR #1529 mem_mapper 修复，41 = 增加 WPS 365）；Generation 35 官方闭源锚点已退役。NVIDIA nvdriver 栈未改。WPS 验证与回滚见 Obsidian《操作：WPS 365 办公套件安装与验证（2026-12-21）》。
 
 ## 当前系统基线
 
@@ -17,13 +17,14 @@
 | 桌面 AI | DeepSeek Harness Desktop 0.38.1（dsh-tauri Linux x64） |
 | 网络覆盖 | ZeroTier（网络 ID 不入库，由本机 `/etc/nixos/secrets/zerotier.nix` 提供） |
 | Docker | `docker.service` 保留并运行，ZFS 存储；当前无 Firecrawl 容器 |
+| 办公套件 | **WPS 365 中文套件** `wpsoffice-cn` 12.1.2.29183（`wps` / `et` / `wpp` / `wpspdf`，2026-12-21 Generation 41 安装）；LibreOffice 保留 |
 | 已移除 | Hermes、Clash Verge、Strata 推理引擎及模型数据（nvdriver 已于 2026-12-20 重新启用）；已淘汰启动世代 23–34、36（2026-12-21） |
 
 ## 存储与回滚能力
 
 - `rpool`：三块 NVMe 三向镜像，系统、Nix store 与 home。
 - `tank`：两块大盘剩余空间双向镜像，用于 `/DATA` 和 Docker。
-- 三块 ESP 均同步 3 个 NixOS 启动世代，当前为 **35 / 38 / 39**（默认 39；Generation 35 = 官方 NVIDIA 620.85.02 过渡回滚锚点，Generation 38 = nvdriver 计算上一代，Generation 39 = 当前 nvdriver + DRM/modeset + Vulkan WSI）；已淘汰 23–34、36、37。`configurationLimit = 5` 暂为过渡期上限，阶段 3 退役 Generation 35 后降为 3。迁移路线见 Obsidian《规划：闭源驱动退场与 nvdriver 迁移路线（2026-12-21）》。
+- 三块 ESP 均同步 4 个 NixOS 启动世代，当前为 **38 / 39 / 40 / 41**（默认 41；Generation 35 官方闭源锚点已退役；Generation 40 为安装 WPS 前回滚，39 为 DRM/Vulkan 上一代，38 为计算基线）；`configurationLimit = 5` 暂未降。
 - ZFS 自动快照、scrub、autotrim 均启用；`/nix` 不做高频快照。
 - 最近 home 可用空间约 381 GB，`/DATA` 可用空间约 440 GB。
 
@@ -170,3 +171,9 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 - 边界：NVIDIA 外接物理 DP/HDMI、PRIME scanout、NVENC/NVDEC、suspend/resume、干净 `rmmod`、完整 CUDA parity 套件未验证；dmesg 有 `RM_CONTROL ... status=0x56` 良性日志。
 
 - **nvdriver Git-first 维护策略（2026-12-21）**：nvdriver 模块一律从上游 git 源码构建；每轮 `git fetch origin` 记录 master 新 HEAD，评估 Turing 显示/DRM/WSI/PRIME/显存/电源方向 PR，可在未合并前引入本地集成分支，但必须记录基线 commit + PR 编号/merge commit，通过 `make modules` 门禁后再 `nixos-rebuild boot` 并由用户重启验收。当前已验证栈：master `6299a01b` + PR #1241 + #1785 + #2097；上游 master `2cef8910`（2026-12-21 观察）尚未导入。完整清单见 `/etc/nixos/nvdriver/STACK.md`（GitHub 同路径）。
+
+## 2026-12-21 21:27 · Generation 41 安装 WPS 365 中文套件
+
+- 配置：`configuration.nix:324-325` 加入 `wpsoffice-cn`（unfree，12.1.2.29183；`allowUnfree` 在 `:105` 已开启）；备份 `configuration.nix.pre-wps-20261221-212536` 不入库。
+- 执行与验收：`nixos-rebuild test`/`switch` 均 rc=0，新闭包 `/nix/store/dx9kvz1c7s3rmdg4rsyl2q2ald3lpl5k-nixos-system-p53-27.05.19800101.dirty`，Generation 41 默认；三份 ESP 启动项 38/39/40/41；`wps`/`et`/`wpp`/`wpspdf` 存在、`ldd` 无缺失、5 个桌面入口已注册、Wayland 启动冒烟成功；`nvdriver-devnodes.service` active，三模块正常。
+- 详情见 Obsidian《操作：WPS 365 办公套件安装与验证（2026-12-21）》。

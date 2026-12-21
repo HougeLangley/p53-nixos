@@ -1,6 +1,6 @@
 # ThinkPad P53 · NixOS / Caelestia / NVIDIA 交付记录
 
-> **最新状态（2026-12-21 20:08，Generation 40）**：nvdriver 集成分支新增 PR #1529（mem_mapper 队列满修复）并实机解决《Clair Obscur: Expedition 33》启动 GPUCrash；生成 Generation 40（默认）。已退役最后一个官方闭源锚点 Generation 35，三份 ESP 与 profile 仅保留 **Generation 38 / 39 / 40**。上游 PR #1529 验证评论：<https://github.com/nvdriver/nvdriver/pull/1529#issuecomment-7911504297>。下文涉及 Generation 35/39 的旧回滚描述仅作历史记录。
+> **最新状态（2026-12-21 21:27，Generation 41）**：已安装整套 WPS 365 中文办公套件 `wpsoffice-cn` 12.1.2.29183（`configuration.nix:324-325`，含 `wps`/`et`/`wpp`/`wpspdf` 与 5 个桌面入口），`nixos-rebuild test`/`switch` 均成功；当前与默认 **Generation 41**，三份 ESP 启动项 **38 / 39 / 40 / 41**。NVIDIA nvdriver 栈与 Generation 40 相同（PR #1529 mem_mapper 修复）；Generation 35 官方闭源锚点已退役。WPS 验证与回滚见 Obsidian《操作：WPS 365 办公套件安装与验证（2026-12-21）》。下文更早世代的回滚描述仅作历史记录。
 
 ## 最终状态
 
@@ -33,6 +33,7 @@
 ## 软件与服务
 
 - 已安装笔记中的 Caelestia 配套、浏览器、办公、通信、开发、R、Godot/Android、媒体与输入法等软件。
+- **WPS 365 中文完整办公套件**：`wpsoffice-cn` 12.1.2.29183 已加入 `environment.systemPackages`（`configuration.nix:324-325`，`allowUnfree` 已在 `:105` 开启）；提供 `wps`（WPS 文字/WPS Office）、`et`（WPS 表格）、`wpp`（WPS 演示）、`wpspdf`（WPS PDF）及 5 个桌面入口；`ldd` 无缺失依赖，Wayland 下启动冒烟启动 `wpsoffice` 与 CEF 子进程；LibreOffice 保留。
 - Hermes 已移除，改用 DeepSeek Harness Desktop `0.38.1`（dsh-tauri Linux x64 移植版）；已在真实 Wayland 用户会话中通过 Xwayland 启动并显示插件推荐页面。
 - 科学上网改用官方 v2rayA `2.5.18`，systemd 服务在线，`http://127.0.0.1:2017/` 已返回 Web 页面。
 - 已补齐同版本官方 `v2raya_core 2.5.18`，wrapper 固定 `--v2ray-bin` 与 `--v2ray-assetsdir`；geoip/geosite 存在，`v2raya_core run -test -config` 返回 Configuration OK，解决 core mismatch。

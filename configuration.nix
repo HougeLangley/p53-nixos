@@ -321,6 +321,8 @@ in
     libva-utils
     vulkan-tools
     vulkan-loader
+    # WPS 365 中文完整办公套件（Writer/表格/演示/PDF，12.1.2.29183）
+    wpsoffice-cn
     (pkgs.writeShellScriptBin "procps-uptime" ''exec ${pkgs.procps}/bin/uptime "$@"'')
   ];
 
