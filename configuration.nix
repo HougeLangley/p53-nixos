@@ -135,6 +135,7 @@ in
   };
   environment.variables = {
     GTK_IM_MODULE = "fcitx";
+    QT_IM_MODULE = "fcitx";
     QT_IM_MODULES = "wayland;fcitx";
     XMODIFIERS = "@im=fcitx";
     SDL_IM_MODULE = "fcitx";
@@ -321,8 +322,25 @@ in
     libva-utils
     vulkan-tools
     vulkan-loader
-    # WPS 365 中文完整办公套件（Writer/表格/演示/PDF，12.1.2.29183）
-    wpsoffice-cn
+    # WPS 365 中文完整办公套件（Writer/表格/演示/PDF，12.1.2.29183）。
+    # WPS 自带 Qt 5.12 的 fcitx 输入上下文插件，但 Qt5 只认单数 QT_IM_MODULE；
+    # 包装入口显式注入输入法环境变量，避免只设置 QT_IM_MODULES 导致无法加载插件。
+    (pkgs.symlinkJoin {
+      name = "wpsoffice-cn-fcitx-${pkgs.wpsoffice-cn.version}";
+      paths = [ pkgs.wpsoffice-cn ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      postBuild = ''
+        for b in wps et wpp wpspdf; do
+          rm -f "$out/bin/$b"
+          makeWrapper "${pkgs.wpsoffice-cn}/bin/$b" "$out/bin/$b" \
+            --set QT_IM_MODULE fcitx \
+            --set QT_IM_MODULES "wayland;fcitx" \
+            --set XMODIFIERS "@im=fcitx" \
+            --set GTK_IM_MODULE fcitx \
+            --set SDL_IM_MODULE fcitx
+        done
+      '';
+    })
     (pkgs.writeShellScriptBin "procps-uptime" ''exec ${pkgs.procps}/bin/uptime "$@"'')
   ];
 

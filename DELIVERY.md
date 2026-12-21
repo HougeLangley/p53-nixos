@@ -1,6 +1,6 @@
 # ThinkPad P53 · NixOS / Caelestia / NVIDIA 交付记录
 
-> **最新状态（2026-12-21 21:27，Generation 41）**：已安装整套 WPS 365 中文办公套件 `wpsoffice-cn` 12.1.2.29183（`configuration.nix:324-325`，含 `wps`/`et`/`wpp`/`wpspdf` 与 5 个桌面入口），`nixos-rebuild test`/`switch` 均成功；当前与默认 **Generation 41**，三份 ESP 启动项 **38 / 39 / 40 / 41**。NVIDIA nvdriver 栈与 Generation 40 相同（PR #1529 mem_mapper 修复）；Generation 35 官方闭源锚点已退役。WPS 验证与回滚见 Obsidian《操作：WPS 365 办公套件安装与验证（2026-12-21）》。下文更早世代的回滚描述仅作历史记录。
+> **最新状态（2026-12-21 21:40，Generation 42）**：修复 WPS 365 中 fcitx5 无法输入的问题。根因是 WPS 自带 Qt 5.12 只读取 `QT_IM_MODULE`，原配置仅设置 Qt6 的 `QT_IM_MODULES`；现通过 `configuration.nix:138` 增加 `QT_IM_MODULE = "fcitx"`，并在 `:326-345` 用 `symlinkJoin`+`makeWrapper` 包装 `wps`/`et`/`wpp`/`wpspdf` 注入 `QT_IM_MODULE`/`QT_IM_MODULES`/`XMODIFIERS`/`GTK_IM_MODULE`/`SDL_IM_MODULE`。`nixos-rebuild test`/`switch` rc=0，当前与默认 **Generation 42**，三份 ESP 启动项 **38 / 39 / 40 / 41 / 42**；隔离 HOME 冒烟确认新 WPS 进程环境含 `QT_IM_MODULE=fcitx` 且加载自带 `libfcitxplatforminputcontextplugin.so`。旧 WPS 进程需完全退出重开后才生效；NVIDIA nvdriver 栈未改。
 
 ## 最终状态
 
@@ -33,7 +33,7 @@
 ## 软件与服务
 
 - 已安装笔记中的 Caelestia 配套、浏览器、办公、通信、开发、R、Godot/Android、媒体与输入法等软件。
-- **WPS 365 中文完整办公套件**：`wpsoffice-cn` 12.1.2.29183 已加入 `environment.systemPackages`（`configuration.nix:324-325`，`allowUnfree` 已在 `:105` 开启）；提供 `wps`（WPS 文字/WPS Office）、`et`（WPS 表格）、`wpp`（WPS 演示）、`wpspdf`（WPS PDF）及 5 个桌面入口；`ldd` 无缺失依赖，Wayland 下启动冒烟启动 `wpsoffice` 与 CEF 子进程；LibreOffice 保留。
+- **WPS 365 中文完整办公套件**：`wpsoffice-cn` 12.1.2.29183 已加入 `environment.systemPackages`（`configuration.nix:324-325`，`allowUnfree` 已在 `:105` 开启）；提供 `wps`（WPS 文字/WPS Office）、`et`（WPS 表格）、`wpp`（WPS 演示）、`wpspdf`（WPS PDF）及 5 个桌面入口（桌面 Exec 通过 PATH 命中包装后的 `wps`）；`ldd` 无缺失依赖，Wayland 下启动冒烟启动 `wpsoffice` 与 CEF 子进程；LibreOffice 保留。 2026-12-21 21:40 修复 fcitx5 输入：增加 `QT_IM_MODULE=fcitx` 并用 `symlinkJoin`+`makeWrapper` 包装四个入口注入 Qt5/Qt6/X11 输入法环境变量（配置 `:138`、`:326-345`）。
 - Hermes 已移除，改用 DeepSeek Harness Desktop `0.38.1`（dsh-tauri Linux x64 移植版）；已在真实 Wayland 用户会话中通过 Xwayland 启动并显示插件推荐页面。
 - 科学上网改用官方 v2rayA `2.5.18`，systemd 服务在线，`http://127.0.0.1:2017/` 已返回 Web 页面。
 - 已补齐同版本官方 `v2raya_core 2.5.18`，wrapper 固定 `--v2ray-bin` 与 `--v2ray-assetsdir`；geoip/geosite 存在，`v2raya_core run -test -config` 返回 Configuration OK，解决 core mismatch。
@@ -79,3 +79,9 @@
 - 退役：已删除 Generation 37；三份 ESP 为 35 / 38 / 39，默认 39；下一步在 Generation 39 稳定后退役 Generation 35 并把 `configurationLimit` 从 5 降为 3。
 
 - **nvdriver Git-first 跟进（2026-12-21）**：所有 nvdriver 模块必须从上游 git 源码构建；优先使用最新 master 并在有价值 PR 未合并前提前引入本地集成分支（`feat/turing-display-wsi`），经门禁、构建、试验世代与实机验收后落地。当前已验证栈为 master `6299a01b` + PR #1241/#1785/#2097；上游最新观察 `2cef8910` 待评估。完整策略、构建步骤、验收命令与 PR 候选池见 [`nvdriver/STACK.md`](nvdriver/STACK.md) 及 Obsidian《维护：nvdriver Rust 上游 Git 与 PR 跟进方案》。
+
+## 2026-12-21 21:40 · Generation 42 修复 WPS fcitx5 输入
+
+- 根因：WPS 自带 Qt 5.12.12 只认 `QT_IM_MODULE`；配置只有 `QT_IM_MODULES="wayland;fcitx"`。修复前 WPS `/proc/3798/environ` 无 `QT_IM_MODULE`，maps 无 `libfcitxplatforminputcontextplugin.so`；fcitx5 Fcitx4 Frontend 已启用。
+- 修复：`configuration.nix:138` 加 `QT_IM_MODULE="fcitx"`；`:326-345` 包装 `wps/et/wpp/wpspdf` 入口（`QT_IM_MODULE=fcitx`、`QT_IM_MODULES=wayland;fcitx`、`XMODIFIERS=@im=fcitx`、`GTK_IM_MODULE=fcitx`、`SDL_IM_MODULE=fcitx`）。备份 `configuration.nix.pre-wps-fcitx-20261221-213949` 不入库。
+- 验收：`nixos-rebuild test`/`switch` rc=0；闭包 `/nix/store/f42x9b5fgv49xbhyx9qrf4yc8cy8w4v0-nixos-system-p53-27.05.19800101.dirty`；Generation 42 当前/默认；三份 ESP 启动项 38/39/40/41/42；隔离 HOME 冒烟确认插件加载；旧 WPS 进程需用户完全退出重开并实测 Ctrl+Space。

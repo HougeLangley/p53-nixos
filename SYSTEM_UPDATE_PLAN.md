@@ -1,6 +1,6 @@
 # ThinkPad P53 · 完整系统状态与更新方案
 
-> **最新状态（2026-12-21 21:27，Generation 41）**：已安装整套 WPS 365 中文办公套件 `wpsoffice-cn` 12.1.2.29183，`nixos-rebuild test` 与 `switch` 均成功；当前与默认 **Generation 41**。三份 ESP 与 profile 保留 **Generation 38 / 39 / 40 / 41**（Generation 38 = nvdriver 计算基线，39 = nvdriver DRM/modeset/Vulkan，40 = PR #1529 mem_mapper 修复，41 = 增加 WPS 365）；Generation 35 官方闭源锚点已退役。NVIDIA nvdriver 栈未改。WPS 验证与回滚见 Obsidian《操作：WPS 365 办公套件安装与验证（2026-12-21）》。
+> **最新状态（2026-12-21 21:40，Generation 42）**：修复 WPS 365 中 fcitx5 无法输入：`configuration.nix:138` 增加 `QT_IM_MODULE = "fcitx"`，`:326-345` 以 `symlinkJoin`+`makeWrapper` 包装 `wps`/`et`/`wpp`/`wpspdf` 注入输入法环境变量；`nixos-rebuild test`/`switch` rc=0，当前与默认 **Generation 42**，三份 ESP 启动项 **38 / 39 / 40 / 41 / 42**。隔离 HOME 冒烟确认新 WPS 进程环境含 `QT_IM_MODULE=fcitx` 并加载自带 fcitx 插件；旧 WPS 进程需完全退出重开。NVIDIA nvdriver 栈未改。
 
 ## 当前系统基线
 
@@ -177,3 +177,8 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 - 配置：`configuration.nix:324-325` 加入 `wpsoffice-cn`（unfree，12.1.2.29183；`allowUnfree` 在 `:105` 已开启）；备份 `configuration.nix.pre-wps-20261221-212536` 不入库。
 - 执行与验收：`nixos-rebuild test`/`switch` 均 rc=0，新闭包 `/nix/store/dx9kvz1c7s3rmdg4rsyl2q2ald3lpl5k-nixos-system-p53-27.05.19800101.dirty`，Generation 41 默认；三份 ESP 启动项 38/39/40/41；`wps`/`et`/`wpp`/`wpspdf` 存在、`ldd` 无缺失、5 个桌面入口已注册、Wayland 启动冒烟成功；`nvdriver-devnodes.service` active，三模块正常。
 - 详情见 Obsidian《操作：WPS 365 办公套件安装与验证（2026-12-21）》。
+
+## 2026-12-21 21:40 · Generation 42 修复 WPS fcitx5 输入
+
+- WPS 自带 Qt 5.12.12 只读取 `QT_IM_MODULE`；原配置只有 Qt6 的 `QT_IM_MODULES`。增加 `QT_IM_MODULE="fcitx"` 并包装 WPS 四个命令入口注入 `QT_IM_MODULE`、`QT_IM_MODULES`、`XMODIFIERS`、`GTK_IM_MODULE`、`SDL_IM_MODULE`。
+- `nixos-rebuild test`/`switch` rc=0；闭包 `/nix/store/f42x9b5fgv49xbhyx9qrf4yc8cy8w4v0-nixos-system-p53-27.05.19800101.dirty`；Generation 42 当前/默认；三份 ESP 启动项 38/39/40/41/42；隔离 HOME 冒烟确认 fcitx 插件 maps 加载；待用户重开 WPS 实测输入。
