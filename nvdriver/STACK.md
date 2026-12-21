@@ -2,19 +2,20 @@
 
 > 这台 ThinkPad P53（TU104GLM / Quadro RTX 4000 Mobile，`10de:1eb6`）的 nvdriver 内核模块一律从 **git 源码**构建，不直接用发行版旧二进制；远端配置 (`/etc/nixos`) 与 GitHub 仓库 (`HougeLangley/p53-nixos`) 必须与本清单保持一致。
 
-## 当前已部署并实机验证的版本（Generation 39，2026-12-21 06:27）
+## 当前已部署并实机验证的版本（Generation 40，2026-12-21 20:02）
 
 | 项目 | 值 |
 | --- | --- |
 | 本地源码目录 | `/home/hougelangley/nvdriver` |
-| 集成分支 | `feat/turing-display-wsi` |
+| 集成分支 | `feat/turing-display-wsi`（HEAD `a803cc0b`） |
 | 基线 master | `6299a01b`（2026-12-20；证据：Gen39 实机验收） |
-| 已引入上游 PR | `#1241`（Ada/Turing display，Turing C57D/C57E + BlankHeadEvo，merge `9a101792`）、`#1785`（Wayland WSI ksysmem 页，merge `3ed1b6bd`）、`#2097`（display hotplug，merge `9b4dbb9e`） |
+| 已引入上游 PR | `#1241`（Ada/Turing display，Turing C57D/C57E + BlankHeadEvo，merge `9a101792`）、`#1785`（Wayland WSI ksysmem 页，merge `3ed1b6bd`）、`#2097`（display hotplug，merge `9b4dbb9e`）、`#1529`（mem_mapper 队列满返回 `NV_ERR_NOT_READY`，cherry-pick `936b4e5d`/`fef1e8a4`/`9c0cc8a9`，合并测试冲突保留 `mem_mapper_clear(idx)`） |
 | 未合入（因冲突暂缓） | `#1233`（explicit sync/color/VRR）、`#1240`（hybrid external HDMI）、`#1227`（teardown）；`#1421` 已被 `#1241` 覆盖 |
 | 内核 / 用户态 | Linux `7.3.9-xanmod1`（Clang/LLVM 23.1.6）；官方用户态 + GSP `580.196.07`（`gsp_tu10x.bin`） |
 | 已部署模块 | `nvidia_rs.ko`、`nvidia_rs_modeset.ko`、`nvidia_rs_drm.ko`（`nvdriver-test.nix` 安装到 `/etc/nixos/nvdriver/`，全部加载） |
-| 实机验证 | `vkcube --gpu_number 1 --c 120` rc=0（Wayland WSI，Vulkan 1.4.312）；NVIDIA ICD `vulkaninfo --summary` rc=0；`card0` DRIVER=`nvidia_rs`，`renderD129`，`/dev/nvidia-modeset`；CUDA/cuBLAS/显存分配/固定内存已通过 |
-| 回滚 | 启动菜单保留 **Generation 38**（nvdriver 上一代，仅计算）与 **Generation 35**（官方 620.85.02 过渡锚点）；默认 **Generation 39** |
+| 实机验证 | Generation 39：`vkcube --gpu_number 1 --c 120` rc=0（Wayland WSI，Vulkan 1.4.312）；NVIDIA ICD `vulkaninfo --summary` rc=0；`card0` DRIVER=`nvidia_rs`，`renderD129`，`/dev/nvidia-modeset`；CUDA/cuBLAS/显存分配/固定内存已通过。Generation 40（PR #1529）：Hades II 运行成功；《Clair Obscur: Expedition 33》运行约 3.5 分钟成功且无新崩溃，dmesg 中 `cmd=0xfe0101`/`status=0x51` 为 0；帧率略低但可玩。 |
+| 回滚 | 启动菜单仅保留 **Generation 38**（nvdriver 计算基线）、**Generation 39**（nvdriver DRM/Vulkan，含 mem_mapper bug）与 **Generation 40**（当前，默认）；**Generation 35（官方 620.85.02）已于 2026-12-21 退役** |
+| 上游反馈 | PR #1529 验证评论：<https://github.com/nvdriver/nvdriver/pull/1529#issuecomment-7911504297> |
 
 **检出到的上游新提交（尚未导入，需下一轮评估/构建/实机复测）：** 2026-12-21 17:54 查询时 `origin/master` 已推进到 `2cef8910ff05d82c671f9ec2a82ccf5faff56442`；当前 Gen 39 仍基于已验证的 `6299a01b` + 上述 3 个 PR，不把未测的 master 直接当可用版本。
 
@@ -24,7 +25,7 @@
 2. **PR 提前引入**：当上游出现对 Turing（TU10x/TU104）、显示/DRM/modeset、Wayland WSI/PRIME、显存/内存管理、电源、稳定性有价值的 PR 时，可在未合并前引入本地集成分支；每条 PR 必须记录编号、理由、是否已合并/冲突、验证结果。只引入单一议题或明确堆栈，避免把无关实验一起带入。
 3. **单一集成分支**：`/home/hougelangley/nvdriver` 保持 `origin` 指向 `https://github.com/nvdriver/nvdriver`；每次更新从 `origin/master` 建/重置集成分支，按顺序 merge/cherry-pick 选定 PR。存在冲突时先解决或延迟，不强行堆叠导致不可验证。
 4. **先构建门禁，后实机**：`make modules` 必须通过 `tools/check_kernel_module.py` 门禁（当前 Gen 39 通过：`passed:true`，`largest_stack:1016`，`ibt_gate_enforced:true`）；任何门禁失败不得进入 boot 世代。
-5. **可回滚**：新分支先构建、`nixos-rebuild boot` 安装试验世代，由用户重启验证；保留上一代 nvdriver 与 Generation 35 直到稳定；不删除旧世代直到新世代验收通过。
+5. **可回滚**：新分支先构建、`nixos-rebuild boot` 安装试验世代，由用户重启验证；保留上一代 nvdriver 直到稳定；不删除旧世代直到新世代验收通过。Generation 35 已按迁移路线退役，当前只保留 nvdriver 世代（38/39/40）。
 6. **证据闭环**：实机验收后同步更新本文件、`DELIVERY.md`、`SYSTEM_UPDATE_PLAN.md`、Obsidian 笔记与 GitHub；失败也要记录失败边界与回滚结果。
 
 ## 构建与打包流程（需重建时）

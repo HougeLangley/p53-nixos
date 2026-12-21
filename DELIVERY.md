@@ -1,5 +1,7 @@
 # ThinkPad P53 · NixOS / Caelestia / NVIDIA 交付记录
 
+> **最新状态（2026-12-21 20:08，Generation 40）**：nvdriver 集成分支新增 PR #1529（mem_mapper 队列满修复）并实机解决《Clair Obscur: Expedition 33》启动 GPUCrash；生成 Generation 40（默认）。已退役最后一个官方闭源锚点 Generation 35，三份 ESP 与 profile 仅保留 **Generation 38 / 39 / 40**。上游 PR #1529 验证评论：<https://github.com/nvdriver/nvdriver/pull/1529#issuecomment-7911504297>。下文涉及 Generation 35/39 的旧回滚描述仅作历史记录。
+
 ## 最终状态
 
 - NixOS 27.05，主机名 `p53`，UEFI + systemd-boot。
@@ -58,6 +60,14 @@
 - ZeroTier 授权已实际完成并为 OK。
 - 密码按用户指定为弱密码；若机器暴露到不可信网络，建议立即更换。
 - ZFS 镜像与快照不是异地备份，重要数据仍应另做离线/异地备份。
+
+## 2026-12-21 20:08 · Generation 40 游戏修复与闭源锚点退役
+
+- **根因**：Expedition 33（AppID 1903340，Proton Experimental 11.0-100 / VKD3D-Proton D3D12）启动即 UE 5.4.4 `GPUCrash`；崩溃时刻 dmesg 均有 `nvidia_rs: rt RM_CONTROL cmd=0xfe0101 status=0x51 size=229392`（`NV00FE_CTRL_CMD_SUBMIT_OPERATIONS` / `NV_ERR_NO_MEMORY`）。对照上游 PR #1529 的 D3D12 稀疏资源突发队列满描述一致。
+- **修复**：集成分支 `feat/turing-display-wsi`（master `6299a01b` + #1241 + #1785 + #2097）cherry-pick PR #1529 三提交 `936b4e5d`、`fef1e8a4`、`9c0cc8a9`，解决 `src/nvidia/kernel/gsp_route.rs` 测试冲突后 HEAD `a803cc0b`；`make modules` 通过模块门禁，新 `nvidia_rs.ko` SHA-256 `2b2f676942b446c8e2f59ec65e336e16c5316a3842fd01ca368043e2d7d04622`。
+- **验收**：Generation 40 `/nix/store/li1pbr511rkzifng6arzr1jidl6c1cgj-nixos-system-p53-27.05.19800101.dirty`；`nvidia_rs`/`nvidia_rs_modeset`/`nvidia_rs_drm` 加载、`nvdriver-devnodes.service` active；重启后 dmesg `cmd=0xfe0101` 与 `status=0x51` 行数均为 0，无 Oops/BUG/panic/Xid；游戏运行约 3.5 分钟成功，存档与 pipeline cache 更新，无新崩溃；用户反馈帧率略低但可玩。
+- **启动项**：已删除 Generation 35（最后的闭源 620.85.02 锚点）；三份 ESP 与 profile 均为 **38 / 39 / 40**，默认 **40**；`configurationLimit` 仍为 5（暂未降为 3）。Generation 38 = nvdriver 计算基线，Generation 39 = nvdriver DRM/modeset/Vulkan（含 mem_mapper bug）。
+- **文档**：Obsidian《验证：Clair Obscur Expedition 33 在 nvdriver 上运行成功（Generation 40，2026-12-21）》记录完整症状、根因、修复、冲突处理、验收与经验。
 
 ## 2026-12-21 06:27 · Generation 39（Turing DRM/modeset + Vulkan WSI 成功）
 

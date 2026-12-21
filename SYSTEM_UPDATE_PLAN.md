@@ -1,5 +1,7 @@
 # ThinkPad P53 · 完整系统状态与更新方案
 
+> **最新状态（2026-12-21 20:08，Generation 40）**：nvdriver 栈新增 PR #1529（mem_mapper 队列满修复），解决 Expedition 33 启动 GPUCrash；当前 Generation 40 为默认/运行世代。已退役最后一个官方闭源锚点 Generation 35；三份 ESP 与 profile 只保留 **Generation 38 / 39 / 40**，不再有官方 620.85.02 启动回滚项。回滚使用 Generation 39（DRM/Vulkan，含 mem_mapper bug）或 Generation 38（nvdriver 计算基线）。PR #1529 验证评论：<https://github.com/nvdriver/nvdriver/pull/1529#issuecomment-7911504297>。下文旧版 35/39 回滚描述仅作历史参考。
+
 ## 当前系统基线
 
 | 项目 | 当前状态 |
