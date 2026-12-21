@@ -70,7 +70,7 @@ in
   boot.loader.systemd-boot.enable = true;
   # Keep the official-driver Generation 35 rollback entry available alongside
   # newer generations while nvdriver is under active validation.
-  boot.loader.systemd-boot.configurationLimit = 5;
+  boot.loader.systemd-boot.configurationLimit = 3;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.extraInstallCommands = ''
     for esp in /boot-fallback/nvme1 /boot-fallback/nvme2; do

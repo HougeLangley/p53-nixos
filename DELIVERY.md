@@ -1,6 +1,6 @@
 # ThinkPad P53 · NixOS / Caelestia / NVIDIA 交付记录
 
-> **最新状态（2026-12-21 21:40，Generation 42）**：修复 WPS 365 中 fcitx5 无法输入的问题。根因是 WPS 自带 Qt 5.12 只读取 `QT_IM_MODULE`，原配置仅设置 Qt6 的 `QT_IM_MODULES`；现通过 `configuration.nix:138` 增加 `QT_IM_MODULE = "fcitx"`，并在 `:326-345` 用 `symlinkJoin`+`makeWrapper` 包装 `wps`/`et`/`wpp`/`wpspdf` 注入 `QT_IM_MODULE`/`QT_IM_MODULES`/`XMODIFIERS`/`GTK_IM_MODULE`/`SDL_IM_MODULE`。`nixos-rebuild test`/`switch` rc=0，当前与默认 **Generation 42**，三份 ESP 启动项 **38 / 39 / 40 / 41 / 42**；隔离 HOME 冒烟确认新 WPS 进程环境含 `QT_IM_MODULE=fcitx` 且加载自带 `libfcitxplatforminputcontextplugin.so`。旧 WPS 进程需完全退出重开后才生效；NVIDIA nvdriver 栈未改。
+> **最新状态（2026-12-21 21:50，Generation 43）**：WPS 365 的 fcitx5 输入已由用户确认正常。已删除系统世代 38/39/40，`configurationLimit` 由 5 改为 3，`nixos-rebuild switch` 生成当前与默认 **Generation 43**；三份 ESP 启动项为 **41 / 42 / 43**。已执行 `nix-collect-garbage`（删除 3334 条路径，释放 13.3 GiB；`/nix/store` 30G→22G）与 `nix-store --optimise`（0 KiB）；清理后 nvdriver 三模块与 `nvdriver-devnodes.service` 正常。NVIDIA nvdriver 栈同 Generation 40；Generation 42 = fcitx 修复，Generation 41 = WPS 初装。
 
 ## 最终状态
 
@@ -85,3 +85,9 @@
 - 根因：WPS 自带 Qt 5.12.12 只认 `QT_IM_MODULE`；配置只有 `QT_IM_MODULES="wayland;fcitx"`。修复前 WPS `/proc/3798/environ` 无 `QT_IM_MODULE`，maps 无 `libfcitxplatforminputcontextplugin.so`；fcitx5 Fcitx4 Frontend 已启用。
 - 修复：`configuration.nix:138` 加 `QT_IM_MODULE="fcitx"`；`:326-345` 包装 `wps/et/wpp/wpspdf` 入口（`QT_IM_MODULE=fcitx`、`QT_IM_MODULES=wayland;fcitx`、`XMODIFIERS=@im=fcitx`、`GTK_IM_MODULE=fcitx`、`SDL_IM_MODULE=fcitx`）。备份 `configuration.nix.pre-wps-fcitx-20261221-213949` 不入库。
 - 验收：`nixos-rebuild test`/`switch` rc=0；闭包 `/nix/store/f42x9b5fgv49xbhyx9qrf4yc8cy8w4v0-nixos-system-p53-27.05.19800101.dirty`；Generation 42 当前/默认；三份 ESP 启动项 38/39/40/41/42；隔离 HOME 冒烟确认插件加载；旧 WPS 进程需用户完全退出重开并实测 Ctrl+Space。
+
+## 2026-12-21 21:50 · Generation 43：保留最新三个启动项并回收垃圾
+
+- WPS 365 fcitx5：用户确认重开 WPS 后 Ctrl+Space 与中文输入正常。
+- 删除系统世代 38/39/40；`configuration.nix:73` `configurationLimit = 3`；当前与默认 Generation 43 `/nix/store/4sxmfhc3klh9mh7zqdlfgp64hpv6f0ms-nixos-system-p53-27.05.19800101.dirty`；profile 与三份 ESP 启动项 41/42/43。
+- `nix-collect-garbage`：3334 store paths deleted，13.3 GiB freed，`/nix/store` 30G→22G；`nix-store --optimise`：0 KiB；清理后 `nvdriver-devnodes.service` active、nvdriver 三模块加载、`nvidia-smi` 正常。
