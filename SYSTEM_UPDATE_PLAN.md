@@ -166,3 +166,5 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 - 配置：`/etc/nixos/nvdriver-test.nix` 打包 `nvidia_rs.ko`、`nvidia_rs_modeset.ko`、`nvidia_rs_drm.ko` 并加入 `boot.kernelModules`；`nvidia_rs_drm.ko` 依赖 `nvidia_rs_modeset` 与 `drm_ttm_helper`。
 - 实机证据：`card0` DRIVER=`nvidia_rs`（PCI 0000:01:00.0），`renderD129`，`/dev/nvidia-modeset`，`nvdriver-devnodes.service` active；`nvidia-smi` 580.196.07 / 8192 MiB；`vkcube --gpu_number 1 --c 120` rc=0；NVIDIA ICD `vulkaninfo --summary` rc=0；用户目视 vkcube 正常；无 Oops/BUG/panic，tainted=12288（预期）。
 - 边界：NVIDIA 外接物理 DP/HDMI、PRIME scanout、NVENC/NVDEC、suspend/resume、干净 `rmmod`、完整 CUDA parity 套件未验证；dmesg 有 `RM_CONTROL ... status=0x56` 良性日志。
+
+- **nvdriver Git-first 维护策略（2026-12-21）**：nvdriver 模块一律从上游 git 源码构建；每轮 `git fetch origin` 记录 master 新 HEAD，评估 Turing 显示/DRM/WSI/PRIME/显存/电源方向 PR，可在未合并前引入本地集成分支，但必须记录基线 commit + PR 编号/merge commit，通过 `make modules` 门禁后再 `nixos-rebuild boot` 并由用户重启验收。当前已验证栈：master `6299a01b` + PR #1241 + #1785 + #2097；上游 master `2cef8910`（2026-12-21 观察）尚未导入。完整清单见 `/etc/nixos/nvdriver/STACK.md`（GitHub 同路径）。

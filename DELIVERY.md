@@ -66,3 +66,5 @@
 - 实机验收（boot_id `0d808fd1-978f-4686-859c-2ca087f1b249`，06:27 CST）：`card0` driver `nvidia_rs`（PCI `0000:01:00.0`），`renderD129`，`/dev/nvidia-modeset`；`nvidia-smi` 580.196.07 / 8192 MiB；`vkcube --gpu_number 1 --c 120` rc=0（Wayland WSI，Vulkan 1.4.312，DiscreteGpu）；NVIDIA ICD `vulkaninfo --summary` rc=0；用户目视确认 vkcube 显示（截图 `/home/hougelangley/.cache/caelestia/screenshots/20261221062923`）；无 Oops/BUG/panic，`tainted=12288`（out-of-tree + unsigned，符合预期）；dmesg 有 `RM_CONTROL cmd=0x2080852f status=0x56` 等良性日志。
 - 边界：NVIDIA 外接物理 DP/HDMI（当前 disconnected）未验证；`nvidia_rs_peermem` 未加载；NVENC/NVDEC、suspend/resume、干净 `rmmod`、完整 25/25 CUDA parity 未验证。
 - 退役：已删除 Generation 37；三份 ESP 为 35 / 38 / 39，默认 39；下一步在 Generation 39 稳定后退役 Generation 35 并把 `configurationLimit` 从 5 降为 3。
+
+- **nvdriver Git-first 跟进（2026-12-21）**：所有 nvdriver 模块必须从上游 git 源码构建；优先使用最新 master 并在有价值 PR 未合并前提前引入本地集成分支（`feat/turing-display-wsi`），经门禁、构建、试验世代与实机验收后落地。当前已验证栈为 master `6299a01b` + PR #1241/#1785/#2097；上游最新观察 `2cef8910` 待评估。完整策略、构建步骤、验收命令与 PR 候选池见 [`nvdriver/STACK.md`](nvdriver/STACK.md) 及 Obsidian《维护：nvdriver Rust 上游 Git 与 PR 跟进方案》。
