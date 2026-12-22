@@ -1,6 +1,6 @@
 # ThinkPad P53 · NixOS / Caelestia / NVIDIA 交付记录
 
-> **最新状态（2026-12-22 20:26，Generation 44）**：全系统更新完成。nixpkgs 已是当前 `nixos-unstable` 最新通道提交 `23bf3288`（2026-12-16，USTC 12-17 快照），因此内核 `7.3.9-xanmod1` 与 LLVM `23.1.6` 已是通道最新版本，无可升级项；更新 vendored `home-manager`（`69436795f`）与 `caelestia-shell`（本地 3 个定制提交 rebase 到 `ebe500dd`，现 HEAD `279e2054`），同步 `flake.lock`。`nixos-rebuild test` 与 `switch` 均 rc=0，当前与默认 Generation 44 `/nix/store/hsbd4yc9q280v1aigclbvxmfwvjcgksy-nixos-system-p53-27.05.19800101.dirty`，三份 ESP 启动项 42/43/44；nvdriver 三模块继续使用已验证分支 HEAD `a803cc0b`（内核未变，无需重编）。nvdriver 上游 master 已到 `b2e8705d`（+108 提交），评估后未盲目合并（显示栈 10 个文件冲突）；待评估 PR：#1941、#1811、#1916 等。新 Caelestia 版本需重新登录桌面会话后生效。
+> **最新状态（2026-12-22 20:47，Generation 45 待重启验收）**：Generation 44 登录后仅见鼠标的问题已定位并修复。根因：新 Caelestia 的 `caelestia shell -d`（caelestia-cli 1.0.0）调用 quickshell 时未带上 `caelestia-qml-plugin` 的 QML import path，导致 `NotifStore is not a type`、shell.qml 加载失败；`/etc/nixos/hypr-execs-stock.lua` 改为直接启动带插件路径的 `caelestia-shell` wrapper，新 wrapper 实测 `Configuration Loaded`。已 `nixos-rebuild boot` 生成 Generation 45 `/nix/store/wvwyq587pnxf3cil4m44ddddm4azfyp0-nixos-system-p53-27.05.19800101.dirty`，默认 45，三份 ESP 启动项 43/44/45；当前仍运行 Generation 43（可正常使用）。重启进入 Generation 45 后需验证 Caelestia 桌面；若异常可选 Generation 43。
 
 ## 最终状态
 
@@ -91,3 +91,11 @@
 - WPS 365 fcitx5：用户确认重开 WPS 后 Ctrl+Space 与中文输入正常。
 - 删除系统世代 38/39/40；`configuration.nix:73` `configurationLimit = 3`；当前与默认 Generation 43 `/nix/store/4sxmfhc3klh9mh7zqdlfgp64hpv6f0ms-nixos-system-p53-27.05.19800101.dirty`；profile 与三份 ESP 启动项 41/42/43。
 - `nix-collect-garbage`：3334 store paths deleted，13.3 GiB freed，`/nix/store` 30G→22G；`nix-store --optimise`：0 KiB；清理后 `nvdriver-devnodes.service` active、nvdriver 三模块加载、`nvidia-smi` 正常。
+
+## 2026-12-22 20:47 · Generation 45：修复 Caelestia 登录后仅见鼠标
+
+- 症状：Generation 44（2026-12-22 20:26）登录后桌面仅见鼠标，Hyprland 已运行但 Caelestia shell 未加载。
+- 根因：新 Caelestia（caelestia-shell 26 提交 rebase 后）把通知模型迁为 C++ QML 插件（`caelestia-qml-plugin`）。`caelestia shell -d`（caelestia-cli 1.0.0）启动 quickshell 时未带插件 QML import path，直接运行新 quickshell 复现：`ERROR: Failed to load configuration ... caused by @services/Notifs.qml[48:5]: NotifStore is not a type`；直接运行 `caelestia-shell` wrapper 时带 `NIXPKGS_QT6_QML_IMPORT_PATH` 包含 `caelestia-qml-plugin/lib/qt-6/qml`，日志 `Configuration Loaded`。
+- 修复：`/etc/nixos/hypr-execs-stock.lua:28-32` 将 `hl.exec_cmd("caelestia shell -d")` 改为 `hl.exec_cmd("caelestia-shell")`（直接调用 wrapper），同步到仓库。
+- 构建：`nixos-rebuild boot --flake /etc/nixos#p53` rc=0；Generation 45 `/nix/store/wvwyq587pnxf3cil4m44ddddm4azfyp0-nixos-system-p53-27.05.19800101.dirty`；当前默认 45；三份 ESP 启动项 43/44/45；Generation 43 为当前可正常使用的回滚世代。
+- 验收状态：待用户重启进入 Generation 45 验证桌面、壁纸、状态栏、启动器与实际可见 Caelestia 界面；验证后更新状态与清理 Generation 44。

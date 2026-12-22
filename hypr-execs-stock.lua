@@ -25,8 +25,11 @@ hl.on("hyprland.start", function()
     -- Forward bluetooth media commands to MPRIS
     hl.exec_cmd("mpris-proxy")
 
-    -- Start shell
-    hl.exec_cmd("caelestia shell -d")
+    -- Start shell via the caelestia-shell wrapper so the QML import path
+    -- includes caelestia-qml-plugin (new Caelestia C++ modules such as
+    -- NotifStore).  The `caelestia shell -d` CLI path on caelestia-cli 1.0.0
+    -- invokes quickshell without that plugin path and fails to load shell.qml.
+    hl.exec_cmd("caelestia-shell")
 end)
 
 -- Resizer listeners
