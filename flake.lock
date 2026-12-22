@@ -2,6 +2,10 @@
   "nodes": {
     "caelestia-cli": {
       "inputs": {
+        "caelestia-lib": [
+          "caelestia-shell",
+          "caelestia-lib"
+        ],
         "caelestia-shell": [
           "caelestia-shell"
         ],
@@ -11,11 +15,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797680516,
-        "narHash": "sha256-Lk5CxNEg9LoQ4aBaz0MMjfkZlb7h5tlEnQVc9r2EVwk=",
+        "lastModified": 1797798149,
+        "narHash": "sha256-CCj+oauwhaqErATTdV/k12QwmFD+jPUxW0u8aKbmV/A=",
         "owner": "caelestia-dots",
         "repo": "cli",
-        "rev": "686e9c08cc1bb3b01becc9daa2520d3acabb3179",
+        "rev": "979a5e79299cbd4144f59435c1754093f85f9a8b",
         "type": "github"
       },
       "original": {
@@ -24,9 +28,32 @@
         "type": "github"
       }
     },
+    "caelestia-lib": {
+      "inputs": {
+        "m3colours": "m3colours",
+        "nixpkgs": [
+          "caelestia-shell",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797780932,
+        "narHash": "sha256-R50nEBAKjzZXkZnlZgZO4JJ9CG+/PW5ESolSUuewD1k=",
+        "owner": "caelestia-dots",
+        "repo": "lib",
+        "rev": "4b30efa6a40e8e3268d3980a992ffa9aae1a880e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "caelestia-dots",
+        "repo": "lib",
+        "type": "github"
+      }
+    },
     "caelestia-shell": {
       "inputs": {
         "caelestia-cli": "caelestia-cli",
+        "caelestia-lib": "caelestia-lib",
         "m3shapes": "m3shapes",
         "nixpkgs": [
           "nixpkgs"
@@ -34,11 +61,11 @@
         "quickshell": "quickshell"
       },
       "locked": {
-        "lastModified": 1797743564,
-        "narHash": "sha256-vKcNsBjv6JgL0GMA0hobveNDmGyiceX0AF1Ljy7IfwY=",
+        "lastModified": 1797941990,
+        "narHash": "sha256-tBvRrX7KQAo4OR0xDTv74CGpV7MkJURjYze5zDtJ9Eo=",
         "ref": "refs/heads/main",
-        "rev": "35701223b16bbb7b8043fa670c196e7eda86995c",
-        "revCount": 2763,
+        "rev": "279e205452f60893177884956cb89b198654b085",
+        "revCount": 2789,
         "type": "git",
         "url": "file:///etc/nixos/sources/caelestia-shell"
       },
@@ -54,17 +81,34 @@
         ]
       },
       "locked": {
-        "lastModified": 1797701612,
-        "narHash": "sha256-vsrt3LMW0FZYh1oYJD2IWq3IHsS3ec9Js1DhaBrWd3U=",
+        "lastModified": 1797920665,
+        "narHash": "sha256-yZuW6rHmTeupJsav/wrLQDd98EelpRHY67BN71h4G/A=",
         "ref": "refs/heads/master",
-        "rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc",
-        "revCount": 7706,
+        "rev": "69436795f4d77a0db0af50be012a19f746a44517",
+        "revCount": 7710,
         "type": "git",
         "url": "file:///etc/nixos/sources/home-manager"
       },
       "original": {
         "type": "git",
         "url": "file:///etc/nixos/sources/home-manager"
+      }
+    },
+    "m3colours": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792825273,
+        "narHash": "sha256-17Y5ECDDttTAk4skRxuk3T97J48yzRZ43K+zg5lEwLw=",
+        "owner": "soramanew",
+        "repo": "m3colours",
+        "rev": "f38b9185357d22bd1b63e7dd14c0c044c268c4cd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "soramanew",
+        "repo": "m3colours",
+        "rev": "f38b9185357d22bd1b63e7dd14c0c044c268c4cd",
+        "type": "github"
       }
     },
     "m3shapes": {

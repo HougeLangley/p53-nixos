@@ -1,15 +1,15 @@
 # ThinkPad P53 · 完整系统状态与更新方案
 
-> **最新状态（2026-12-21 21:50，Generation 43）**：WPS 365 的 fcitx5 输入已由用户确认正常。已删除系统世代 38/39/40，`configurationLimit` 由 5 改为 3，`nixos-rebuild switch` 生成当前与默认 **Generation 43**；三份 ESP 启动项为 **41 / 42 / 43**。已执行 `nix-collect-garbage`（删除 3334 条路径，释放 13.3 GiB；`/nix/store` 30G→22G）与 `nix-store --optimise`（0 KiB）；清理后 nvdriver 三模块与 `nvdriver-devnodes.service` 正常。NVIDIA nvdriver 栈同 Generation 40；Generation 42 = fcitx 修复，Generation 41 = WPS 初装。
+> **最新状态（2026-12-22 20:26，Generation 44）**：全系统更新完成。nixpkgs 已是当前 `nixos-unstable` 最新通道提交 `23bf3288`（2026-12-16；内核 `7.3.9-xanmod1` 与 LLVM `23.1.6` 已是通道最新，无需升级）；vendored `home-manager` 更新到 `69436795f`，`caelestia-shell` 本地 3 个定制提交 rebase 到 `ebe500dd`（现 HEAD `279e2054`），`caelestia-cli` 更新到 `979a5e79`，新增 `caelestia-lib` `4b30efa6`，`flake.lock` 已同步。`nixos-rebuild test`、`switch` 均 rc=0；当前/默认 Generation 44，三份 ESP 启动项 42/43/44（`configurationLimit = 3`）。nvdriver 继续使用已验证的集成分支 HEAD `a803cc0b`（内核未变）；上游 master `b2e8705d` 的 108 个新提交经评估暂不合并（显示栈 10 文件冲突），PR #1941/#1811/#1916 列为后续单独评估。新 Caelestia 需重新登录桌面会话生效。下文旧版状态仅作历史记录。
 
 ## 当前系统基线
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 系统 | NixOS 27.05（Axolotl），Flakes + home-manager |
+| 系统 | NixOS 27.05（Axolotl），Flakes + home-manager；当前 Generation 44（2026-12-22 全系统更新） |
 | 内核 | Xanmod 7.3.9，Clang/LLVM 23.1.6 编译 |
-| 桌面 | Hyprland + Caelestia，1920×1080@60，scale=1；有线与 Wi-Fi 图标上下排列 |
-| NVIDIA | Generation 39 使用 nvdriver `nvidia_rs.ko` + `nvidia_rs_modeset.ko` + `nvidia_rs_drm.ko`（集成分支 = master `6299a01b` + PR #1241 + #1785 + #2097）+ 官方 `580.196.07` 用户态/GSP；长期方向为 nvdriver Rust 驱动，Generation 35 仅作过渡期官方 620.85.02 回滚锚点（阶段 3 退役） |
+| 桌面 | Hyprland + Caelestia（`ebe500dd` + 本地 3 个状态栏提交，HEAD `279e2054`）；1920×1080@60，scale=1 |
+| NVIDIA | nvdriver 三模块 `nvidia_rs`/`nvidia_rs_modeset`/`nvidia_rs_drm`（集成分支 HEAD `a803cc0b` = master `6299a01b` + PR #1241/#1785/#2097 + PR #1529）+ 官方 `580.196.07` 用户态/GSP；无官方闭源启动锚点 |
 | CUDA | 13.5.79；nvcc 编译通过；nvidia-smi、CUDA 冒烟、cuBLAS 512×512 SGEMM、pinned 拷贝与显存分配至 6144 MiB 已通过 |
 | Vulkan | `vulkan-tools` 1.4.363.0（`vkcube`、`vulkaninfo`）+ `vulkan-loader`；Generation 39 已打通 NVIDIA Wayland WSI：`vkcube --gpu_number 1 --c 120` rc=0（Vulkan 1.4.312，DiscreteGpu），NVIDIA ICD `vulkaninfo --summary` rc=0；Intel UHD 630 仍可用于默认/核显 |
 | 输入法 | fcitx5 + 中文拼音；统一 Catppuccin Mocha Sky 暗黑主题 |
@@ -24,7 +24,7 @@
 
 - `rpool`：三块 NVMe 三向镜像，系统、Nix store 与 home。
 - `tank`：两块大盘剩余空间双向镜像，用于 `/DATA` 和 Docker。
-- 三块 ESP 均同步 4 个 NixOS 启动世代，当前为 **38 / 39 / 40 / 41**（默认 41；Generation 35 官方闭源锚点已退役；Generation 40 为安装 WPS 前回滚，39 为 DRM/Vulkan 上一代，38 为计算基线）；`configurationLimit = 5` 暂未降。
+- 三块 ESP 均同步 3 个 NixOS 启动世代，当前为 **42 / 43 / 44**（默认 44；Generation 43 = 前一 WPS 世代，Generation 42 = WPS + fcitx 修复世代）；`configurationLimit = 3`。
 - ZFS 自动快照、scrub、autotrim 均启用；`/nix` 不做高频快照。
 - 最近 home 可用空间约 381 GB，`/DATA` 可用空间约 440 GB。
 

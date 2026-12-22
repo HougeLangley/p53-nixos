@@ -1,6 +1,6 @@
 # ThinkPad P53 · NixOS / Caelestia / NVIDIA 交付记录
 
-> **最新状态（2026-12-21 21:50，Generation 43）**：WPS 365 的 fcitx5 输入已由用户确认正常。已删除系统世代 38/39/40，`configurationLimit` 由 5 改为 3，`nixos-rebuild switch` 生成当前与默认 **Generation 43**；三份 ESP 启动项为 **41 / 42 / 43**。已执行 `nix-collect-garbage`（删除 3334 条路径，释放 13.3 GiB；`/nix/store` 30G→22G）与 `nix-store --optimise`（0 KiB）；清理后 nvdriver 三模块与 `nvdriver-devnodes.service` 正常。NVIDIA nvdriver 栈同 Generation 40；Generation 42 = fcitx 修复，Generation 41 = WPS 初装。
+> **最新状态（2026-12-22 20:26，Generation 44）**：全系统更新完成。nixpkgs 已是当前 `nixos-unstable` 最新通道提交 `23bf3288`（2026-12-16，USTC 12-17 快照），因此内核 `7.3.9-xanmod1` 与 LLVM `23.1.6` 已是通道最新版本，无可升级项；更新 vendored `home-manager`（`69436795f`）与 `caelestia-shell`（本地 3 个定制提交 rebase 到 `ebe500dd`，现 HEAD `279e2054`），同步 `flake.lock`。`nixos-rebuild test` 与 `switch` 均 rc=0，当前与默认 Generation 44 `/nix/store/hsbd4yc9q280v1aigclbvxmfwvjcgksy-nixos-system-p53-27.05.19800101.dirty`，三份 ESP 启动项 42/43/44；nvdriver 三模块继续使用已验证分支 HEAD `a803cc0b`（内核未变，无需重编）。nvdriver 上游 master 已到 `b2e8705d`（+108 提交），评估后未盲目合并（显示栈 10 个文件冲突）；待评估 PR：#1941、#1811、#1916 等。新 Caelestia 版本需重新登录桌面会话后生效。
 
 ## 最终状态
 
