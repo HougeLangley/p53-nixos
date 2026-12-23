@@ -73,6 +73,27 @@ in
       fi
     done
 
+    # A plugin with its own manifest must be linked as a whole: Claude Code
+    # refuses component paths that resolve outside the plugin directory.
+    pluginRoot="$(realpath "$pluginDir")"
+    for component in .claude-plugin/plugin.json agents commands; do
+      if [[ "$(realpath "$pluginDir/$component")" != "$pluginRoot"/* ]]; then
+        echo "Plugin component '$component' resolves outside the plugin directory"
+        exit 1
+      fi
+    done
+
+    # Manifestless plugins also need components to stay inside the plugin
+    # directory once copied alongside the synthesized manifest.
+    manifestlessDir="$TESTED/home-files/.claude/skills/manifestless"
+    manifestlessRoot="$(realpath "$manifestlessDir")"
+    for component in .claude-plugin/plugin.json commands/test.md; do
+      if [[ "$(realpath "$manifestlessDir/$component")" != "$manifestlessRoot"/* ]]; then
+        echo "Manifestless plugin component '$component' resolves outside the plugin directory"
+        exit 1
+      fi
+    done
+
     assertFileContains \
       "$TESTED/home-files/.claude/skills/package-plugin-one/.claude-plugin/plugin.json" \
       '"name":"package-plugin-one"'

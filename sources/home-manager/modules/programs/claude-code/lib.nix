@@ -50,31 +50,24 @@ in
           lib.strings.sanitizeDerivationName (baseNameOf (toString plugin))
         );
 
-      # Wraps a plugin so a manifest can be synthesized for sources that lack
-      # one. Only top-level entries are linked, leaving each component
-      # directory a single symlink to the original. `pkgs.symlinkJoin` cannot
-      # be used here: it mirrors directories and symlinks the leaf files, and
-      # Claude Code's `agents/` and `commands/` scanners accept only regular
-      # files, so every agent and command would be dropped.
+      # A plugin that ships its own manifest is linked as a whole, since Claude
+      # Code refuses component paths that resolve outside the plugin directory.
+      # Plugins without a manifest are copied into `$out` so a manifest can be
+      # synthesized alongside them and all component paths stay inside the
+      # plugin directory. `pkgs.symlinkJoin` cannot be used here: it symlinks
+      # leaf files into another store path, which Claude Code refuses and its
+      # `agents/` and `commands/` scanners drop.
       mkPluginEntry = name: plugin: {
         inherit name;
         source = pkgs.runCommand "claude-code-${name}" { } ''
-          mkdir -p "$out"
-
-          shopt -s dotglob nullglob
-          for entry in "${plugin}"/*; do
-            ln -s "$entry" "$out/$(basename "$entry")"
-          done
-
-          if [[ ! -e $out/.claude-plugin/plugin.json ]]; then
-            # Replace the linked manifest directory with a real one so the
-            # generated manifest can sit beside any existing contents.
-            rm -f "$out/.claude-plugin"
-            mkdir -p "$out/.claude-plugin"
-            for entry in "${plugin}"/.claude-plugin/*; do
-              ln -s "$entry" "$out/.claude-plugin/$(basename "$entry")"
-            done
-            install -m644 ${
+          source=${lib.escapeShellArg "${plugin}"}
+          if [[ -e "$source/.claude-plugin/plugin.json" ]]; then
+            ln -s "$source" "$out"
+          else
+            mkdir -p "$out"
+            cp -R "$source/." "$out/"
+            chmod -R u+w "$out"
+            install -Dm644 ${
               jsonFormat.generate "claude-code-${name}.json" {
                 inherit name;
               }

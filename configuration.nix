@@ -3,10 +3,10 @@
 let
   dshDesktop = pkgs.appimageTools.wrapType2 {
     pname = "deepseek-harness-desktop";
-    version = "0.38.1";
+    version = "0.39.1";
     src = pkgs.fetchurl {
-      url = "https://github.com/dsh-tauri/deepseek-harness-desktop/releases/download/v0.38.1/Deepseek.Harness.Desktop_0.38.1_amd64.AppImage";
-      sha256 = "4f2eb10e7359bf11e79e36ff937250d688eebfa9a70c5b5c0b97e1704f9f1f65";
+      url = "https://github.com/dsh-tauri/deepseek-harness-desktop/releases/download/v0.39.1/Deepseek.Harness.Desktop_0.39.1_amd64.AppImage";
+      sha256 = "sha256-XmFNF7R2MfDBCvIRJTiOB+peaGtEWEMg4Ym/0stM52E=";
     };
     extraInstallCommands = ''
       install -Dm444 ${./deepseek-harness.desktop} $out/share/applications/deepseek-harness.desktop

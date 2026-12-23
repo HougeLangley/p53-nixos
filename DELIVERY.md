@@ -1,5 +1,7 @@
 # ThinkPad P53 · NixOS / Caelestia / NVIDIA 交付记录
 
+> **最新状态（2026-12-23 09:25，Generation 46）**：已应用 DSH Desktop `0.39.1`、home-manager `2bceff14`、caelestia-shell `be262f4d`（上游 `5eed782b` + 本地 3 个状态图标定制提交）；`nixos-rebuild switch` 成功，当前/默认 **Generation 46**（`xjh7r888vk9sfkdjwwlwf6xxjsvlvlq0`），三份 ESP 启动项 **43 / 45 / 46**，已删除不可用的 Generation 44。nixpkgs 仍为最新通道 `23bf3288`（内核 7.3.9 / LLVM 23.1.6 无更新）。nvdriver 保持已验证 `a803cc0b`；上游 master `0a5f658a` 与本地显示栈有 11 个文件冲突（约 2600 行冲突块），本次未合并。WPS 12.1.2.30327 与 XanMod 7.3.10 仍只在 nixpkgs 之外，未越权覆盖；BIOS/EC 经 fwupd 检查为最新。DSH 0.39.1/Caelestia 需重启应用或重新登录桌面会话后生效。
+
 > **最新状态（2026-12-22 20:47，Generation 45 待重启验收）**：Generation 44 登录后仅见鼠标的问题已定位并修复。根因：新 Caelestia 的 `caelestia shell -d`（caelestia-cli 1.0.0）调用 quickshell 时未带上 `caelestia-qml-plugin` 的 QML import path，导致 `NotifStore is not a type`、shell.qml 加载失败；`/etc/nixos/hypr-execs-stock.lua` 改为直接启动带插件路径的 `caelestia-shell` wrapper，新 wrapper 实测 `Configuration Loaded`。已 `nixos-rebuild boot` 生成 Generation 45 `/nix/store/wvwyq587pnxf3cil4m44ddddm4azfyp0-nixos-system-p53-27.05.19800101.dirty`，默认 45，三份 ESP 启动项 43/44/45；当前仍运行 Generation 43（可正常使用）。重启进入 Generation 45 后需验证 Caelestia 桌面；若异常可选 Generation 43。
 
 ## 最终状态
