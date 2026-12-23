@@ -150,16 +150,16 @@
       "locked": {
         "lastModified": 1797854159,
         "narHash": "sha256-JSKMgY3ts2wa0TgM2wut391zXOkZfQXsdDWVET83PEQ=",
-        "ref": "refs/heads/feat/turing-display-wsi",
+        "owner": "HougeLangley",
+        "repo": "nvdriver",
         "rev": "a803cc0b96255c89899eb77325a16483f8ae38e3",
-        "revCount": 2188,
-        "type": "git",
-        "url": "file:///home/hougelangley/nvdriver"
+        "type": "github"
       },
       "original": {
+        "owner": "HougeLangley",
+        "repo": "nvdriver",
         "rev": "a803cc0b96255c89899eb77325a16483f8ae38e3",
-        "type": "git",
-        "url": "file:///home/hougelangley/nvdriver"
+        "type": "github"
       }
     },
     "quickshell": {

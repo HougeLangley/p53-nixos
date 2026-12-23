@@ -11,10 +11,9 @@
       url = "git+file:///etc/nixos/sources/caelestia-shell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Local prototype pin for the verified nvdriver stack (commit a803cc0b).
-    # Replace with github:nvdriver/nvdriver/<commit> once the branch is pushed.
+    # Verified nvdriver display stack (commit a803cc0b), pinned in our fork.
     nvdriver-src = {
-      url = "git+file:///home/hougelangley/nvdriver?rev=a803cc0b96255c89899eb77325a16483f8ae38e3";
+      url = "github:HougeLangley/nvdriver?rev=a803cc0b96255c89899eb77325a16483f8ae38e3";
       flake = false;
     };
   };
