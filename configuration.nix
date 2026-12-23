@@ -61,7 +61,7 @@ let
   ) { };
 in
 {
-  imports = [ ./hardware-configuration.nix ./nvdriver-test.nix ];
+  imports = [ ./hardware-configuration.nix ./nvdriver.nix ];
 
   # Repository-managed package pins: XanMod 7.3.10 and WPS Office 30327.
   nixpkgs.overlays = [

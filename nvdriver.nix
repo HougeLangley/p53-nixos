@@ -1,23 +1,10 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, inputs, ... }:
 let
   nvUser = config.boot.kernelPackages.nvidiaPackages.legacy_580;
-  modDir = config.boot.kernelPackages.kernel.modDirVersion;
-  nvdriverModule = pkgs.runCommand "nvdriver-kmod-${modDir}" {
-    pname = "nvdriver-kmod";
-    version = "0.4.0-git.f691271";
-    core = ./nvdriver/nvidia_rs.ko;
-    modeset = ./nvdriver/nvidia_rs_modeset.ko;
-    drm = ./nvdriver/nvidia_rs_drm.ko;
-    cert = ./nvdriver/nvidia_rs.ko.cer;
-    dontUnpack = true;
-  } ''
-    install -Dm644 "$core" "$out/lib/modules/${modDir}/extra/nvidia_rs.ko"
-    install -Dm644 "$modeset" "$out/lib/modules/${modDir}/extra/nvidia_rs_modeset.ko"
-    install -Dm644 "$drm" "$out/lib/modules/${modDir}/extra/nvidia_rs_drm.ko"
-    install -Dm644 "$cert" "$out/lib/modules/${modDir}/extra/nvidia_rs.ko.cer"
-    install -Dm644 "$cert" "$out/lib/modules/${modDir}/extra/nvidia_rs_modeset.ko.cer"
-    install -Dm644 "$cert" "$out/lib/modules/${modDir}/extra/nvidia_rs_drm.ko.cer"
-  '';
+  nvdriverModule = pkgs.callPackage ./pkgs/nvdriver {
+    kernel = config.boot.kernelPackages.kernel;
+    src = inputs.nvdriver-src;
+  };
 in
 {
   # Trial generation: replace official NVIDIA kernel/user stack with nvdriver + stock 580 userspace.
