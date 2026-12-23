@@ -63,7 +63,8 @@ in
 {
   imports = [ ./hardware-configuration.nix ./nvdriver-test.nix ];
 
-  # Latest Xanmod, built with the newest LLVM toolchain from this nixpkgs pin.
+  # Pin XanMod 7.3.10 locally until nixpkgs carries it; keep the LLVM toolchain override.
+  nixpkgs.overlays = [ (import ./overlays/linux-xanmod.nix) ];
   boot.kernelPackages = pkgs.linuxPackagesFor (
     pkgs.linux_xanmod_latest.override { stdenv = pkgs.llvmPackages_latest.stdenv; }
   );
