@@ -63,8 +63,11 @@ in
 {
   imports = [ ./hardware-configuration.nix ./nvdriver-test.nix ];
 
-  # Pin XanMod 7.3.10 locally until nixpkgs carries it; keep the LLVM toolchain override.
-  nixpkgs.overlays = [ (import ./overlays/linux-xanmod.nix) ];
+  # Repository-managed package pins: XanMod 7.3.10 and WPS Office 30327.
+  nixpkgs.overlays = [
+    (import ./overlays/linux-xanmod.nix)
+    (import ./overlays/wpsoffice-cn)
+  ];
   boot.kernelPackages = pkgs.linuxPackagesFor (
     pkgs.linux_xanmod_latest.override { stdenv = pkgs.llvmPackages_latest.stdenv; }
   );
@@ -104,9 +107,6 @@ in
     cores = 12;
   };
   nixpkgs.config.allowUnfree = true;
-  nixpkgs.overlays = [
-    (import ./overlays/wpsoffice-cn)
-  ];
 
   networking.hostName = "p53";
   networking.hostId = "d53a2026";
