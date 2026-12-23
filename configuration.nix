@@ -103,6 +103,9 @@ in
     cores = 12;
   };
   nixpkgs.config.allowUnfree = true;
+  nixpkgs.overlays = [
+    (import ./overlays/wpsoffice-cn)
+  ];
 
   networking.hostName = "p53";
   networking.hostId = "d53a2026";
