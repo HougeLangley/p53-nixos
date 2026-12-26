@@ -61,11 +61,11 @@
         "quickshell": "quickshell"
       },
       "locked": {
-        "lastModified": 1797988925,
-        "narHash": "sha256-rDcI1HrTN8V51LOW9V9aVTf+Ljlh7cFaxKY9SLfmOqY=",
+        "lastModified": 1798281495,
+        "narHash": "sha256-WJeYkXq/mQYRODWopjaohhv2pNLEqvf7HxUmCTlGd8k=",
         "ref": "refs/heads/main",
-        "rev": "be262f4db4228340481725238edbd26db65f17ba",
-        "revCount": 2790,
+        "rev": "aa6f441b59b66407ad53374aa0faeb67c9ce7a15",
+        "revCount": 2791,
         "type": "git",
         "url": "file:///etc/nixos/sources/caelestia-shell"
       },
@@ -81,11 +81,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797947730,
-        "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
+        "lastModified": 1798249372,
+        "narHash": "sha256-yM6W4sQ/zq3zhPxuGWHf+3YWEmdH2kLDiOzrBLToFt4=",
         "ref": "refs/heads/master",
-        "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
-        "revCount": 7712,
+        "rev": "b6cc56a63aff4bbf35f9b147820d3ff55a4acdce",
+        "revCount": 7720,
         "type": "git",
         "url": "file:///etc/nixos/sources/home-manager"
       },
@@ -136,7 +136,7 @@
     "nixpkgs": {
       "locked": {
         "lastModified": 315532800,
-        "narHash": "sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds=",
+        "narHash": "sha256-ejmD5mC0S2N2E7mJDaY4AW9CZSJ1CThjysHPc/swVrg=",
         "type": "tarball",
         "url": "https://mirrors.ustc.edu.cn/nix-channels/nixos-unstable/nixexprs.tar.xz"
       },

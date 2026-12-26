@@ -3,10 +3,10 @@
 let
   dshDesktop = pkgs.appimageTools.wrapType2 {
     pname = "deepseek-harness-desktop";
-    version = "0.39.1";
+    version = "0.39.2";
     src = pkgs.fetchurl {
-      url = "https://github.com/dsh-tauri/deepseek-harness-desktop/releases/download/v0.39.1/Deepseek.Harness.Desktop_0.39.1_amd64.AppImage";
-      sha256 = "sha256-XmFNF7R2MfDBCvIRJTiOB+peaGtEWEMg4Ym/0stM52E=";
+      url = "https://github.com/dsh-tauri/deepseek-harness-desktop/releases/download/v0.39.2/Deepseek.Harness.Desktop_0.39.2_amd64.AppImage";
+      sha256 = "sha256-vsdxkPi2ffnY5QiR29CZAIvV3Xt+x3mJT7Qx+arznzc=";
     };
     extraInstallCommands = ''
       install -Dm444 ${./deepseek-harness.desktop} $out/share/applications/deepseek-harness.desktop
@@ -67,6 +67,8 @@ in
   nixpkgs.overlays = [
     (import ./overlays/linux-xanmod.nix)
     (import ./overlays/wpsoffice-cn)
+    (import ./overlays/python314-doc.nix)
+    (import ./overlays/qq-nettle3.nix)
   ];
   boot.kernelPackages = pkgs.linuxPackagesFor (
     pkgs.linux_xanmod_latest.override { stdenv = pkgs.llvmPackages_latest.stdenv; }

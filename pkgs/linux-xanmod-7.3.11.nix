@@ -1,14 +1,14 @@
-# Local XanMod 7.3.10 pin for p53. Modeled on the pinned nixpkgs package at
+# Local XanMod 7.3.11 pin for p53. Modeled on the pinned nixpkgs package at
 # pkgs/os-specific/linux/kernel/xanmod-kernels.nix (nixpkgs rev 23bf3288).
 #
-# Upstream release: 7.3.10-xanmod2 (Linux 7.3.10 + XanMod patches)
-# https://gitlab.com/xanmod/linux/-/releases/7.3.10-xanmod2
+# Upstream release: 7.3.11-xanmod1 (Linux 7.3.11 + XanMod patches)
+# https://gitlab.com/xanmod/linux/-/releases/7.3.11-xanmod1
 # Archive (fetchFromGitLab endpoint):
-# https://gitlab.com/api/v4/projects/xanmod%2Flinux/repository/archive.tar.gz?sha=7.3.10-xanmod2
+# https://gitlab.com/api/v4/projects/xanmod%2Flinux/repository/archive.tar.gz?sha=7.3.11-xanmod1
 # Tarball SHA-256 (nix store prefetch-file --json):
-# sha256-IWhNAYGwsiOrcK8kDfkbU5o2fdr0LkbouZbL+q3ZAAc=
+# sha256-nILB9lXI9vPsbllZIyhIfuATNdRxp23M7Z8GWju15hI=
 # fetchzip/unpacked SHA-256 (fetchFromGitLab hash):
-# sha256-D40gj2tA+a31tOPSoPBI0xssmSjv8xUhKpXjb55VnHI=
+# sha256-Yr2Xi/FoP7sALkaqLNTWkaLT9cUxmq0KBq1WafKjIDs=
 {
   lib,
   stdenv,
@@ -19,8 +19,8 @@
 }@args:
 
 let
-  version = "7.3.10";
-  suffix = "xanmod2";
+  version = "7.3.11";
+  suffix = "xanmod1";
 in
 buildLinux (
   args
@@ -33,7 +33,7 @@ buildLinux (
       owner = "xanmod";
       repo = "linux";
       rev = modDirVersion;
-      hash = "sha256-D40gj2tA+a31tOPSoPBI0xssmSjv8xUhKpXjb55VnHI=";
+      hash = "sha256-Yr2Xi/FoP7sALkaqLNTWkaLT9cUxmq0KBq1WafKjIDs=";
     };
 
     structuredExtraConfig =
