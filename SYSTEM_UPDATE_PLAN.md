@@ -214,3 +214,5 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 - **验收更新（2026-12-23 17:49）**：用户确认 WPS 30327 GUI 与 fcitx5 中文输入正常；《Clair Obscur: Expedition 33》已卸载，不再作为验收项。
 
 > **收尾清理（2026-12-26 21:17）**：删除旧 profile 世代 41/42/43/45/46，仅保留 **47 / 48 / 49**；`nix-collect-garbage` 释放 **25.1 GiB**（1412 路径，`/nix/store` 54G→36G，`/nix` 可用约 368G）；清理 4 个已完成 worktree（保留 branches）与 /tmp 构建/测试产物、测试 coredump；清理后 Generation 49、三模块、nvidia-smi、zpool 与启动项均复检正常。
+
+> **用户验收确认（2026-12-26 21:25）**：WPS 12.1.2.30327 GUI/fcitx 中文输入、QQ 等实机测试一切正常，Generation 49 验收闭环。另用户澄清**雷电口未连接任何设备**；`2c:00.0`/`05:02.0` 暖重启后未再出现在 `lspci` 中，更可能是 Thunderbolt/USB4 控制器自身/固件电源状态问题，与本次更新无直接因果，不影响 NVMe/ZFS/GPU；不使用雷电口可忽略，需要时可尝试完全关机冷启动恢复。
