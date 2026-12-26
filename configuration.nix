@@ -311,6 +311,13 @@ in
     polkit_gnome
     glib
     gcc gdb scons
+    # AI 实验工具链：Python 3.14 + uv；PyTorch 放在项目各自的 venv 中按需安装。
+    python314
+    uv
+    pkg-config
+    cmake
+    ninja
+    git-lfs
     bluez
     android-tools
     zfs
