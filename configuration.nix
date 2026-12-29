@@ -3,6 +3,87 @@
 let
   orcaServer = pkgs.callPackage ./pkgs/orca-server.nix { };
 
+  dshAcpProviderSync = pkgs.writeScript "sync-dsh-acp-providers" ''
+#!${pkgs.python3}/bin/python3
+#!/usr/bin/env python3
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+dsh_home = Path(os.environ.get("DSH_HOME", "/home/hougelangley/.dsh"))
+desktop_patch = dsh_home / "profiles" / "desktop" / "cordis.patch.yml"
+acp_patch = dsh_home / "profiles" / "acp" / "cordis.patch.yml"
+
+
+def split_blocks(text):
+    headers, blocks_list, cur = [], [], []
+    for ln in text.splitlines(keepends=True):
+        if ln.startswith("- ") or ln.rstrip() == "-":
+            if cur:
+                blocks_list.append("".join(cur))
+            cur = [ln]
+        elif cur:
+            cur.append(ln)
+        else:
+            headers.append(ln)
+    if cur:
+        blocks_list.append("".join(cur))
+    return headers, blocks_list
+
+
+def row_id(block):
+    lines = block.splitlines()
+    if not lines:
+        return None
+    m = re.match(r"^-\s*id:\s*['\"]?([^'\"\s#]+)['\"]?", lines[0])
+    return m.group(1) if m else None
+
+
+def main():
+    if not desktop_patch.exists():
+        return
+    _, d_blocks = split_blocks(desktop_patch.read_text())
+    target = next((b for b in d_blocks if row_id(b) == "llm-pi-ai"), None)
+    if target is None:
+        print("desktop llm-pi-ai block not found; leaving acp patch unchanged")
+        return
+
+    a_headers, a_blocks = split_blocks(acp_patch.read_text()) if acp_patch.exists() else ([], [])
+    body = [h for h in a_headers if "Auto-managed by NixOS dsh-acp-provider-sync" not in h]
+    out_blocks = []
+    inserted = False
+    for b in a_blocks:
+        if row_id(b) == "llm-pi-ai":
+            if not inserted:
+                out_blocks.append(target.rstrip("\n") + "\n")
+                inserted = True
+        else:
+            out_blocks.append(b)
+    if not inserted:
+        out_blocks.append(target.rstrip("\n") + "\n")
+
+    header = ["# Auto-managed by NixOS dsh-acp-provider-sync (llm-pi-ai synced from desktop profile).\n"] + body
+    new_text = "".join(header + out_blocks)
+    acp_patch.parent.mkdir(parents=True, exist_ok=True)
+    old_text = acp_patch.read_text() if acp_patch.exists() else None
+    if new_text == old_text:
+        print("acp provider patch up to date")
+        return
+    fd, tmp = tempfile.mkstemp(dir=str(acp_patch.parent), prefix=".cordis.patch.", suffix=".tmp")
+    with os.fdopen(fd, "w") as f:
+        f.write(new_text)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, acp_patch)
+    print("synced llm-pi-ai providers into", acp_patch)
+
+
+if __name__ == "__main__":
+    main()
+'';
+
+
   dshDesktop = pkgs.appimageTools.wrapType2 {
     pname = "deepseek-harness-desktop";
     version = "0.39.2";
@@ -381,6 +462,30 @@ in
       Restart = "on-failure";
       RestartSec = 5;
       TimeoutStopSec = 20;
+    };
+  };
+
+  # Keep the ACP profile's llm-pi-ai providers in sync with DSH Desktop so Orca's
+  # ACP bridge (UaP in orcad) and session model listing always see Kimi/ZAI models.
+  systemd.user.services.dsh-acp-provider-sync = {
+    description = "Sync DSH desktop llm-pi-ai providers into ACP profile for Orca";
+    wantedBy = [ "default.target" ];
+    environment = {
+      HOME = "/home/hougelangley";
+      DSH_HOME = "/home/hougelangley/.dsh";
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${dshAcpProviderSync}";
+    };
+  };
+
+  systemd.user.paths.dsh-acp-provider-sync = {
+    description = "Watch DSH desktop provider patch for ACP bridge sync";
+    wantedBy = [ "default.target" ];
+    pathConfig = {
+      PathChanged = "/home/hougelangley/.dsh/profiles/desktop/cordis.patch.yml";
+      Unit = "dsh-acp-provider-sync.service";
     };
   };
 
