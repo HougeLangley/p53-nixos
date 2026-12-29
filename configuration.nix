@@ -1,6 +1,8 @@
 { config, pkgs, lib, inputs, ... }:
 
 let
+  orcaServer = pkgs.callPackage ./pkgs/orca-server.nix { };
+
   dshDesktop = pkgs.appimageTools.wrapType2 {
     pname = "deepseek-harness-desktop";
     version = "0.39.2";
@@ -115,6 +117,9 @@ in
   networking.networkmanager.enable = true;
   networking.firewall.allowedTCPPorts = [ 53317 ];
   networking.firewall.allowedUDPPorts = [ 53317 ];
+  # Orca Remote Server: only reachable over the ZeroTier interface; localhost
+  # is always allowed by the NixOS firewall and works for SSH tunnels too.
+  networking.firewall.interfaces."ztumn7hm2r".allowedTCPPorts = [ 6768 ];
   services.openssh = {
     enable = true;
     openFirewall = true;
@@ -327,6 +332,7 @@ in
     nvtop
     cudaPackages.cudatoolkit
     dshDesktop
+    orcaServer
     v2rayaLatest
     v2rayaCoreLatest
     smartmontools
@@ -356,6 +362,27 @@ in
     })
     (pkgs.writeShellScriptBin "procps-uptime" ''exec ${pkgs.procps}/bin/uptime "$@"'')
   ];
+
+  # Orca runtime server managed as a lingering user service. It owns local
+  # projects/worktrees/terminals and launches DeepSeek Harness via the user's
+  # `dsh` shim; remote Orca clients pair with the runtime link instead of
+  # exposing an unauthenticated port to the public internet.
+  systemd.user.services.orca-server = {
+    description = "Orca Remote Server (orcad) for local DeepSeek Harness agents";
+    wantedBy = [ "default.target" ];
+    environment = {
+      HOME = "/home/hougelangley";
+      XDG_RUNTIME_DIR = "/run/user/1000";
+      PATH = lib.mkForce "/home/hougelangley/.local/bin:/run/wrappers/bin:/run/current-system/sw/bin";
+    };
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = "${orcaServer}/bin/orca-ide serve --bind 0.0.0.0 --port 6768 --pairing-address 10.147.17.180 --refuse-public --json";
+      Restart = "on-failure";
+      RestartSec = 5;
+      TimeoutStopSec = 20;
+    };
+  };
 
   system.stateVersion = "25.11";
 }
