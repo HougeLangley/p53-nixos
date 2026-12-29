@@ -1,6 +1,8 @@
 # ThinkPad P53 · 完整系统状态与更新方案
 
-> **最新状态（2026-12-29 19:05，Generation 51）**：新增 **Orca Remote Server v1.4.326**（`pkgs/orca-server.nix`、`orcaServer` 系统包、`systemd.user.services.orca-server`、防火墙仅 `ztumn7hm2r` 接口放行 TCP 6768、`--refuse-public`）；`orca-ide`/orcad 服务 active 并监听 `0.0.0.0:6768`，远程 CLI 配对实测成功（`orca-ide host name --environment ...` 输出 `p53 (linux)`）；DeepSeek Harness `dsh --profile acp` 可用；启动项 **49 / 50 / 51**，当前与默认 51。配对链接保存于 `~/.config/orca-p53-pairing-zt.txt` / `-local.txt`（含 device token，凭据不入库）。详见 Obsidian《操作：Orca 远程 Agent 管理与控制（2026-12-29）》。
+> **最新状态（2026-12-29 22:12，Generation 54）**：新增 `dshCliWrapper`（`/run/current-system/sw/bin/dsh`，Electron `ELECTRON_RUN_AS_NODE=1` + Nix `LD_LIBRARY_PATH`）并给 `orca-server.service` 补充 `LD_LIBRARY_PATH`，修复宿主机非 FHS 环境缺 `libglib-2.0.so.0` 等 27 个共享库导致 Orca 探测 `dsh --version` rc=127 的底层根因。实测宿主 `dsh --version` rc=0、Orca RPC `agent models --agent dsh` 返回 13 模型（`origin: probe`）、ACP `k3.2-flash` 推理返回 `ORCA_P53_OK`。当前/默认 **Generation 54**（`/nix/store/zqaf1z6zjxd1a0qhngx99n9m5r1in7bp-nixos-system-p53-27.05.19800101.dirty`），启动项 **52 / 53 / 54**，回滚选 Generation 52；无需重启。
+>
+> 历史状态（2026-12-29 19:05，Generation 51）：新增 **Orca Remote Server v1.4.326**（`pkgs/orca-server.nix`、`orcaServer` 系统包、`systemd.user.services.orca-server`、防火墙仅 `ztumn7hm2r` 接口放行 TCP 6768、`--refuse-public`）；`orca-ide`/orcad 服务 active 并监听 `0.0.0.0:6768`，远程 CLI 配对实测成功（`orca-ide host name --environment ...` 输出 `p53 (linux)`）；DeepSeek Harness `dsh --profile acp` 可用；启动项 **49 / 50 / 51**，当前与默认 51。配对链接保存于 `~/.config/orca-p53-pairing-zt.txt` / `-local.txt`（含 device token，凭据不入库）。详见 Obsidian《操作：Orca 远程 Agent 管理与控制（2026-12-29）》。
 
 
 > **最新状态（2026-12-29 18:25，Generation 50）**：`nixos-rebuild switch` 已成功激活 Generation 50（`/nix/store/q3lr6qlzzlsl1pkk1w28091s9038khx2-nixos-system-p53-27.05.19800101.dirty`，默认/当前均为 50，启动项 48/49/50，三份 ESP 同步）。本轮更新 nixpkgs flake 快照（narHash `sha256-ImXzMF0uU8QIoXfKlrcpfTsa22ICVBPxGHyh2TgRhAQ=`）、home-manager `eb92f53d`、caelestia-shell 上游 `1134d70a` + 本地 3 状态栏提交 rebase → `4d00bb19`、caelestia-cli `1d306637`；内核仍为 XanMod 7.3.11-xanmod1 / Clang-LLVM 23.1.7，nvdriver 源码 pin `a803cc0b`、DSH 0.39.2、WPS 12.1.2.30327、v2rayA 2.5.18 均已是上游最新。kernel/kernel-modules/nvdriver store 与 booted 相同，**无需重启**；Caelestia 新版需重新登录/重启 Hyprland 会话生效。快照 `rpool/tank@pre-update-20261229-181746`；`nvdriver-devnodes.service` active、三模块加载、`nvidia-smi` 580.196.07 / 8192 MiB / P8、无 failed units、ZFS healthy、无 Oops/Xid。下文更早的状态段落仅作历史记录；详见 Obsidian《验证：全系统更新（Generation 50，2026-12-29）》。
@@ -235,3 +237,10 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 - 验证：test/switch rc=0，Generation 51，启动项 49/50/51；`orca-server.service` active；0.0.0.0:6768 监听；orcad terminal daemon healthy；`orca-ide --version`=1.4.326；ZeroTier/local 配对链接文件 600；临时客户端配对成功 `host name` = `p53 (linux)`；`dsh --version`=0.3.0-rc.4，`dsh --profile acp --help` rc=0。
 - 连接：ZeroTier 同网使用 `~/.config/orca-p53-pairing-zt.txt`；否则 SSH 隧道 `ssh -L 6768:127.0.0.1:6768 hougelangley@10.147.17.180 -N` 后使用 `-local.txt`；链接泄露用 `orca-ide pair --address ...` 重新生成。详见 Obsidian《操作：Orca 远程 Agent 管理与控制（2026-12-29）》。
 - 边界：未在远端 GUI 交互式执行真实项目/Agent；`dsh-tui` 未安装（可选终端 TUI）；Orca 凭据由本机文件权限保护。回滚选择 Generation 50 或 Generation 49。
+
+## 2026-12-29 22:12 · Generation 54：宿主 `dshCliWrapper` 修复 Orca 宿主机模型探测（最新基线）
+
+- **当前基线**：当前运行与默认启动项均为 **Generation 54**，闭包 `/nix/store/zqaf1z6zjxd1a0qhngx99n9m5r1in7bp-nixos-system-p53-27.05.19800101.dirty`；三份 ESP 启动项 **52 / 53 / 54**（`configurationLimit = 3`）；直接回滚选 **Generation 52**，其次 Generation 51。
+- **变更内容**：新增 `dshCliWrapper`（`/run/current-system/sw/bin/dsh`）并在 `orca-server.service` 中补充 `LD_LIBRARY_PATH`，使 Orca 在宿主机非 FHS 环境探测 `dsh --version` 时不再因缺 glib/nss/gtk 等 27 个共享库退出 127。
+- **实测证据**：宿主干净环境 `dsh --version` rc=0；Orca RPC `agent models --agent dsh` rc=0、`origin: "probe"`、13 模型；ACP `k3.2-flash` 推理成功；无需重启（内核与 nvdriver 未变）。
+- **同步注意**：rsync `/etc/nixos` → `p53-nixos` 必须带 `--exclude='.git/' --exclude='secrets/' --exclude='README.md' --exclude='.gitignore' --exclude='*.pre-*' --exclude='*.bak'`，避免删除仓库专用 `README.md` 与 `.gitignore`。
