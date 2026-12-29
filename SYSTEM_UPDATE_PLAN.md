@@ -1,5 +1,7 @@
 # ThinkPad P53 · 完整系统状态与更新方案
 
+> **最新状态（2026-12-29 18:25，Generation 50）**：`nixos-rebuild switch` 已成功激活 Generation 50（`/nix/store/q3lr6qlzzlsl1pkk1w28091s9038khx2-nixos-system-p53-27.05.19800101.dirty`，默认/当前均为 50，启动项 48/49/50，三份 ESP 同步）。本轮更新 nixpkgs flake 快照（narHash `sha256-ImXzMF0uU8QIoXfKlrcpfTsa22ICVBPxGHyh2TgRhAQ=`）、home-manager `eb92f53d`、caelestia-shell 上游 `1134d70a` + 本地 3 状态栏提交 rebase → `4d00bb19`、caelestia-cli `1d306637`；内核仍为 XanMod 7.3.11-xanmod1 / Clang-LLVM 23.1.7，nvdriver 源码 pin `a803cc0b`、DSH 0.39.2、WPS 12.1.2.30327、v2rayA 2.5.18 均已是上游最新。kernel/kernel-modules/nvdriver store 与 booted 相同，**无需重启**；Caelestia 新版需重新登录/重启 Hyprland 会话生效。快照 `rpool/tank@pre-update-20261229-181746`；`nvdriver-devnodes.service` active、三模块加载、`nvidia-smi` 580.196.07 / 8192 MiB / P8、无 failed units、ZFS healthy、无 Oops/Xid。下文更早的状态段落仅作历史记录；详见 Obsidian《验证：全系统更新（Generation 50，2026-12-29）》。
+
 > **最新状态（2026-12-26 20:38，Generation 49，已重启验收通过）**：本次全系统更新保留用户开发包（`python314`/`uv`/`pkg-config`/`cmake`/`ninja`/`git-lfs`），更新 nixpkgs flake、home-manager `b6cc56a6`、caelestia-shell `aa6f441b`、DSH Desktop `0.39.2`、XanMod `7.3.11-xanmod1`（`overlays/linux-xanmod.nix` + `pkgs/linux-xanmod-7.3.11.nix`，Clang/LLVM 23.1.7）、WPS `12.1.2.30327`；nvdriver 继续以 Nix 源码构建（pin `github:HougeLangley/nvdriver?rev=a803cc0b`）。新增 `overlays/python314-doc.nix`（Sphinx 9.2.0 文档占位）与 `overlays/qq-nettle3.nix`（nettle 4.0 兼容 QQ 旧 librtmp）。`nixos-rebuild build`/`boot` 均 rc=0；新闭包 `/nix/store/13r9s7bpcp20p2410x2sxjw0j7illq3g-nixos-system-p53-27.05.19800101.dirty`；默认启动项 Generation 49，三份 ESP 启动项 **47 / 48 / 49**（`configurationLimit = 3`）。**2026-12-26 20:36 重启验收**：`uname -r=7.3.11-xanmod1`；`nvidia_rs`/`nvidia_rs_modeset`/`nvidia_rs_drm`/`zfs`/`spl` 加载且 vermagic 匹配；`nvdriver-devnodes.service` active；`nvidia-smi` 580.196.07 / 8192 MiB / P8 / 2.15 W / 40°C；NVIDIA ICD `vulkaninfo` rc=0、`vkcube --gpu_number 1 --c 60` rc=0；`zpool status -x` all pools healthy；Hyprland + Caelestia（新 quickshell 路径）+ DSH 0.39.2 + fcitx5 进程正常；WPS wrapper 与 dev 工具版本正确；无 failed units、无 Oops/Xid。WPS GUI/fcitx 输入与 QQ 需用户目视确认；xHCI `0000:2c:00.0` 在暖重启后仍未枚举，需拔掉 Ugreen 存储并冷断电重启（与软件更新无关）。
 
 
@@ -216,3 +218,9 @@ cat /home/hougelangley/.config/fcitx5/conf/classicui.conf
 > **收尾清理（2026-12-26 21:17）**：删除旧 profile 世代 41/42/43/45/46，仅保留 **47 / 48 / 49**；`nix-collect-garbage` 释放 **25.1 GiB**（1412 路径，`/nix/store` 54G→36G，`/nix` 可用约 368G）；清理 4 个已完成 worktree（保留 branches）与 /tmp 构建/测试产物、测试 coredump；清理后 Generation 49、三模块、nvidia-smi、zpool 与启动项均复检正常。
 
 > **用户验收确认（2026-12-26 21:25）**：WPS 12.1.2.30327 GUI/fcitx 中文输入、QQ 等实机测试一切正常，Generation 49 验收闭环。另用户澄清**雷电口未连接任何设备**；`2c:00.0`/`05:02.0` 暖重启后未再出现在 `lspci` 中，更可能是 Thunderbolt/USB4 控制器自身/固件电源状态问题，与本次更新无直接因果，不影响 NVMe/ZFS/GPU；不使用雷电口可忽略，需要时可尝试完全关机冷启动恢复。
+
+## 2026-12-29 18:25 · Generation 50 全系统更新
+
+- 更新：nixpkgs flake 快照、home-manager `eb92f53d`、caelestia-shell `4d00bb19`、caelestia-cli `1d306637`；DSH 0.39.2、WPS 30327、v2rayA 2.5.18、XanMod 7.3.11 均为上游最新；nvdriver pin `a803cc0b` 保留。
+- `nixos-rebuild switch` rc=0；新闭包 `q3lr6qlzzlsl1pkk1w28091s9038khx2-nixos-system-p53-27.05.19800101.dirty`；当前/默认 Generation 50；启动项 48/49/50；kernel/kmods/nvdriver store 与 booted 一致，无需重启；回滚 Generation 49/48。
+- 验收：nvdriver-devnodes active；三模块加载；nvidia-smi 580.196.07 / 8192 MiB / P8；failed units 0；zpool healthy；无 Oops/Xid；Caelestia 新版需重新登录会话加载。
