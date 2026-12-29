@@ -3,6 +3,24 @@
 let
   orcaServer = pkgs.callPackage ./pkgs/orca-server.nix { };
 
+  # DeepSeek Harness CLI wrapper for host tools (Orca daemons, systemd user services).
+  # ~/.local/bin/dsh runs Electron's binary, which needs X11/GTK/GLib/NSS libraries from
+  # the AppImage FHS environment. Outside that container (on the NixOS host) those libs
+  # are missing and `dsh` exits 127. The wrapper exports LD_LIBRARY_PATH and strips its
+  # own directory from PATH before delegating to the desktop shim (no exec loop).
+  dshCliLibPath = lib.makeLibraryPath [
+    pkgs.glib pkgs.gtk3 pkgs.nss pkgs.nspr pkgs.alsa-lib pkgs.at-spi2-core
+    pkgs.cups pkgs.dbus pkgs.expat pkgs.libgbm pkgs.libx11 pkgs.libxcomposite
+    pkgs.libxdamage pkgs.libxext pkgs.libxfixes pkgs.libxrandr pkgs.libxcb
+    pkgs.libxkbcommon pkgs.pango pkgs.cairo pkgs.systemd
+  ];
+  dshCliWrapper = pkgs.writeShellScriptBin "dsh" ''
+    export LD_LIBRARY_PATH="${dshCliLibPath}:/run/opengl-driver/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export ELECTRON_RUN_AS_NODE=1
+    DSH_BIN="/home/hougelangley/.local/share/dsh-tauri/dependencies/dsh/core.asar/node_modules/@deepseek-ai/dsh/lib/bin.js"
+    exec "/nix/store/608sasnb8ry9lry0yszi21s1j4hdrrn6-deepseek-harness-desktop-0.39.2-extracted/usr/lib/DSH Tauri/runtime/linux-x64/DSH Tauri" --require "/home/hougelangley/.local/bin/asar-native.cjs" --use-system-ca --input-type=module '--eval=import('"'"'data:text/javascript;base64,aW1wb3J0IHsgcmVhbHBhdGhTeW5jIH0gZnJvbSAnbm9kZTpmcycKaW1wb3J0IHsgY3JlYXRlUmVxdWlyZSB9IGZyb20gJ25vZGU6bW9kdWxlJwppbXBvcnQgeyBqb2luIH0gZnJvbSAnbm9kZTpwYXRoJwppbXBvcnQgeyBwYXRoVG9GaWxlVVJMIH0gZnJvbSAnbm9kZTp1cmwnCgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gbWFpbihkZXNrdG9wSG9zdCA9IGZhbHNlKSB7CiAgY29uc3QgcmVxdWlyZSA9IGNyZWF0ZVJlcXVpcmUocGF0aFRvRmlsZVVSTChyZWFscGF0aFN5bmMubmF0aXZlKHByb2Nlc3MuYXJndlsxXSkpKQogIGNvbnN0IGxvYWQgPSBuYW1lID0+IGltcG9ydChwYXRoVG9GaWxlVVJMKHJlcXVpcmUucmVzb2x2ZShuYW1lKSkuaHJlZikKICBpZiAoIWRlc2t0b3BIb3N0KSB7CiAgICBjb25zdCB7IHJ1bkNsaSB9ID0gYXdhaXQgbG9hZCgnQGRlZXBzZWVrLWFpL2RzaC9saWIvYmluLmpzJykKICAgIGF3YWl0IHJ1bkNsaSh7IG1hbmFnZURlc2t0b3BQcm9maWxlOiB0cnVlIH0pCiAgICByZXR1cm4KICB9CiAgY29uc3QgaW5wdXQgPSBwcm9jZXNzLmFyZ3Yuc2xpY2UoMikKICBpZiAoaW5wdXQuc2hpZnQoKSAhPT0gJy0tcHJvZmlsZScgfHwgaW5wdXQuc2hpZnQoKSAhPT0gJ2Rlc2t0b3AnKSB7CiAgICB0aHJvdyBuZXcgRXJyb3IoJ0RFU0tUT1BfUFJPRklMRV9JTlZBTElEOiBleHBlY3RlZCAtLXByb2ZpbGUgZGVza3RvcCcpCiAgfQogIGNvbnN0IHBhdGNoRmlsZXMgPSBbXQogIHdoaWxlIChpbnB1dFswXSA9PT0gJy0tcGF0Y2gnKSB7CiAgICBpbnB1dC5zaGlmdCgpCiAgICBjb25zdCBwYXRjaCA9IGlucHV0LnNoaWZ0KCkKICAgIGlmICghcGF0Y2gpIHRocm93IG5ldyBFcnJvcignREVTS1RPUF9QQVRDSF9JTlZBTElEOiAtLXBhdGNoIG5lZWRzIGEgcGF0aCcpCiAgICBwYXRjaEZpbGVzLnB1c2gocGF0Y2gpCiAgfQogIGNvbnN0IHsgbG9hZExheWVyZWRFbnYsIGxvYWRQcm9maWxlRGlyZWN0b3J5LCByZXBvcnRTa2lwcGVkQnVuZGxlcyB9ID0gYXdhaXQgbG9hZCgnQGRlZXBzZWVrLWFpL2RzaC1hcHAtYm9vdCcpCiAgY29uc3QgeyByZXNvbHZlRHNoSG9tZSB9ID0gYXdhaXQgbG9hZCgnQGRlZXBzZWVrLWFpL2RzaC1ob21lLXBhdGhzJykKICBjb25zdCB7IHJ1blByb2ZpbGUgfSA9IGF3YWl0IGxvYWQoJ0BkZWVwc2Vlay1haS9kc2gvcHJvZmlsZS1ib290JykKICBjb25zdCBpbnN0YWxsQW5jaG9yID0gcmVxdWlyZS5yZXNvbHZlKCdAZGVlcHNlZWstYWkvZHNoL3BhY2thZ2UuanNvbicpCiAgY29uc3QgcHJvZmlsZSA9IGxvYWRQcm9maWxlRGlyZWN0b3J5KCdkc2gnLCBqb2luKHJlc29sdmVEc2hIb21lKCksICdwcm9maWxlcycsICdkZXNrdG9wJyksIGluc3RhbGxBbmNob3IpCiAgcmVwb3J0U2tpcHBlZEJ1bmRsZXMoJ2RzaCcsIHByb2ZpbGUpCiAgcmV0dXJuIHJ1blByb2ZpbGUoewogICAgZW52aXJvbm1lbnQ6IGxvYWRMYXllcmVkRW52KCdkc2gnKSwKICAgIHByb2ZpbGU6ICdkZXNrdG9wJywKICAgIHJlc29sdmVkUHJvZmlsZTogeyBwcm9maWxlLCBpbnN0YWxsQW5jaG9yIH0sCiAgICBwYXRjaEZpbGVzLAogICAgYXJnczogaW5wdXQsCiAgfSkKfQo='"'"').then(m=>m.main(false))' "$DSH_BIN" "$@"
+  '';
+
   dshAcpProviderSync = pkgs.writeScript "sync-dsh-acp-providers" ''
 #!${pkgs.python3}/bin/python3
 #!/usr/bin/env python3
@@ -414,6 +432,7 @@ in
     cudaPackages.cudatoolkit
     dshDesktop
     orcaServer
+    dshCliWrapper
     v2rayaLatest
     v2rayaCoreLatest
     smartmontools
@@ -454,7 +473,8 @@ in
     environment = {
       HOME = "/home/hougelangley";
       XDG_RUNTIME_DIR = "/run/user/1000";
-      PATH = lib.mkForce "/home/hougelangley/.local/bin:/run/wrappers/bin:/run/current-system/sw/bin";
+      LD_LIBRARY_PATH = "${dshCliLibPath}:/run/opengl-driver/lib";
+      PATH = lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin:/home/hougelangley/.local/bin";
     };
     serviceConfig = {
       Type = "simple";

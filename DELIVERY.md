@@ -1,5 +1,3 @@
-> **最新状态（2026-12-29 21:47，Generation 52）**：修复局域网 Orca 客户端「DeepSeek Harness 模型尚未加载 / 看不到 Kimi 与 ZAI 供应商」问题并完成 `nixos-rebuild switch`。根因是 Orca `orcad` 的 `UaP` 桥接要求 `profiles/acp/cordis.patch.yml` 自带非空 `llm-pi-ai.config.providers` 才生成 `desktop-providers.patch.json`，原文件为 `[]` 直接短路。现已在 `configuration.nix` 声明 `dsh-acp-provider-sync.service`（oneshot 脚本 `dshAcpProviderSync`）与 `dsh-acp-provider-sync.path`（`PathChanged` 监听桌面版 `cordis.patch.yml`），自动把 `llm-pi-ai` 供应商块同步进 ACP profile 并保留 ACP 其他自定义行；`acp/cordis.patch.yml` 已包含 `kimi-coding`（含 `k3.2-flash` 及 `reasoningEfforts`）和 `zai-coding-cn`。实测 Orca 原样 `--patch` 栈模型列表为 **13 个**（3 DeepSeek + 7 Kimi + 3 GLM），最小环境下 `k3.2-flash` ACP 真实推理回复通过，切模型后 `reasoning_effort`（`off/low/medium/high`）生效；LAN `192.168.50.114:6768` 与 ZeroTier `10.147.17.180:6768` TCP 均可达（无需重启）。当前/默认 **Generation 52**，闭包 `/nix/store/gg9h85b25kjw1b0di1xxhsvbbrszxdz6-nixos-system-p53-27.05.19800101.dirty`。
-
 # ThinkPad P53 · NixOS / Caelestia / NVIDIA 交付记录
 
 > **最新状态（2026-12-29 19:05，Generation 51）**：新增 **Orca Remote Server v1.4.326**（`pkgs/orca-server.nix`、`orcaServer` 系统包、`systemd.user.services.orca-server`、防火墙仅 `ztumn7hm2r` 接口放行 TCP 6768、`--refuse-public`）；`orca-ide`/orcad 服务 active 并监听 `0.0.0.0:6768`，远程 CLI 配对实测成功（`orca-ide host name --environment ...` 输出 `p53 (linux)`）；DeepSeek Harness `dsh --profile acp` 可用；启动项 **49 / 50 / 51**，当前与默认 51。配对链接保存于 `~/.config/orca-p53-pairing-zt.txt` / `-local.txt`（含 device token，凭据不入库）。详见 Obsidian《操作：Orca 远程 Agent 管理与控制（2026-12-29）》。
@@ -133,13 +131,6 @@
 - `nixos-rebuild switch` rc=0；当前/默认 Generation 50，启动项 48/49/50（三份 ESP），无需重启。
 - 验收：nvdriver 三模块 + devnodes active；`nvidia-smi` 580.196.07 / 8192 MiB / P8；`systemctl --failed` 空；ZFS healthy；无 Oops/Xid；Caelestia 新版需重新登录会话加载。
 - 快照：`rpool/tank@pre-update-20261229-181746`；配置/flake 备份 `*.pre-update-20261229-181746`。
-
-
-## 2026-12-29 21:47 · Generation 52：Orca 跨设备 DSH 供应商桥接修复
-
-- 根因：Orca `orcad-server.js` 的 `UaP` 在 `profiles/acp/cordis.patch.yml` 缺少非空 `llm-pi-ai.config.providers` 时返回 `[]`，且 ACP 会话只暴露 `deepseek-official`。
-- 修复：`configuration.nix` 新增 `dshAcpProviderSync` 脚本及 `systemd.user.services.dsh-acp-provider-sync` + `systemd.user.paths.dsh-acp-provider-sync`（enabled/active，`service` 退出码 0，脚本幂等），保留 ACP patch 中 `llm-pi-ai` 以外条目。
-- 验证：Generation 52 switch 完成；ACP `configOptions` 13 模型；`k3.2-flash` 最小环境推理与 `reasoning_effort=high` 验证通过；`orca-server.service` active，端口 6768 正常监听，LAN/ZeroTier TCP 可达。
 
 ## 2026-12-29 19:05 · Generation 51：Orca Remote Server
 
