@@ -81,11 +81,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798514847,
-        "narHash": "sha256-3JEi7V0iguDOFAt252uRymEme2RdtOt9zOkLywt3ktw=",
+        "lastModified": 1798600324,
+        "narHash": "sha256-vrKkGYfUm3oPQJMbPNaSaJgMY5vc8FnmfkAmEY7L2Bc=",
         "ref": "refs/heads/master",
-        "rev": "eb92f53d53ba13dfb5066c8441e845a808005fd5",
-        "revCount": 7723,
+        "rev": "8f0de8fd48aba2406b21f8b00e989374415726c8",
+        "revCount": 7731,
         "type": "git",
         "url": "file:///etc/nixos/sources/home-manager"
       },
@@ -136,7 +136,7 @@
     "nixpkgs": {
       "locked": {
         "lastModified": 315532800,
-        "narHash": "sha256-ImXzMF0uU8QIoXfKlrcpfTsa22ICVBPxGHyh2TgRhAQ=",
+        "narHash": "sha256-R8a1KR9nCLLKNBob20JM3KihzL5r6rT0UgBOqxfIKhw=",
         "type": "tarball",
         "url": "https://mirrors.ustc.edu.cn/nix-channels/nixos-unstable/nixexprs.tar.xz"
       },
