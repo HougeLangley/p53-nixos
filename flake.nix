@@ -11,9 +11,9 @@
       url = "git+file:///etc/nixos/sources/caelestia-shell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Verified nvdriver display stack (commit a803cc0b), pinned in our fork.
+    # Verified nvdriver v0.5.0 upstream release (tag v0.5.0, commit 9d0dd32c), pinned for reproducible builds.
     nvdriver-src = {
-      url = "github:HougeLangley/nvdriver?rev=a803cc0b96255c89899eb77325a16483f8ae38e3";
+      url = "github:nvdriver/nvdriver/9d0dd32c1a08968b77a6ede0cebad6ed4d700868";
       flake = false;
     };
   };

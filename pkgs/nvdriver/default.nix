@@ -38,7 +38,7 @@ let
 in
 stdenv.mkDerivation {
   pname = "nvdriver-kmod";
-  version = "0.4.0-git.a803cc0b";
+  version = "0.5.0";
   inherit src;
 
   __structuredAttrs = true;

@@ -2,22 +2,18 @@
 
 > 这台 ThinkPad P53（TU104GLM / Quadro RTX 4000 Mobile，`10de:1eb6`）的 nvdriver 内核模块一律从 **git 源码**构建，不直接用发行版旧二进制；远端配置 (`/etc/nixos`) 与 GitHub 仓库 (`HougeLangley/p53-nixos`) 必须与本清单保持一致。
 
-## 当前已部署并实机验证的版本（Generation 40，2026-12-21 20:02）
+
+## 已实机验收的最新版本（Generation 57，2026-12-30 17:03 重启验收）
 
 | 项目 | 值 |
 | --- | --- |
-| 本地源码目录 | `/home/hougelangley/nvdriver` |
-| 集成分支 | `feat/turing-display-wsi`（HEAD `a803cc0b`） |
-| 基线 master | `6299a01b`（2026-12-20；证据：Gen39 实机验收） |
-| 已引入上游 PR | `#1241`（Ada/Turing display，Turing C57D/C57E + BlankHeadEvo，merge `9a101792`）、`#1785`（Wayland WSI ksysmem 页，merge `3ed1b6bd`）、`#2097`（display hotplug，merge `9b4dbb9e`）、`#1529`（mem_mapper 队列满返回 `NV_ERR_NOT_READY`，cherry-pick `936b4e5d`/`fef1e8a4`/`9c0cc8a9`，合并测试冲突保留 `mem_mapper_clear(idx)`） |
-| 未合入（因冲突暂缓） | `#1233`（explicit sync/color/VRR）、`#1240`（hybrid external HDMI）、`#1227`（teardown）；`#1421` 已被 `#1241` 覆盖 |
-| 内核 / 用户态 | Linux `7.3.9-xanmod1`（Clang/LLVM 23.1.6）；官方用户态 + GSP `580.196.07`（`gsp_tu10x.bin`） |
-| 已部署模块 | `nvidia_rs.ko`、`nvidia_rs_modeset.ko`、`nvidia_rs_drm.ko`（`nvdriver-test.nix` 安装到 `/etc/nixos/nvdriver/`，全部加载） |
-| 实机验证 | Generation 39：`vkcube --gpu_number 1 --c 120` rc=0（Wayland WSI，Vulkan 1.4.312）；NVIDIA ICD `vulkaninfo --summary` rc=0；`card0` DRIVER=`nvidia_rs`，`renderD129`，`/dev/nvidia-modeset`；CUDA/cuBLAS/显存分配/固定内存已通过。Generation 40（PR #1529）：Hades II 运行成功；《Clair Obscur: Expedition 33》运行约 3.5 分钟成功且无新崩溃，dmesg 中 `cmd=0xfe0101`/`status=0x51` 为 0；帧率略低但可玩。 |
-| 回滚 | 启动菜单仅保留 **Generation 38**（nvdriver 计算基线）、**Generation 39**（nvdriver DRM/Vulkan，含 mem_mapper bug）与 **Generation 40**（当前，默认）；**Generation 35（官方 620.85.02）已于 2026-12-21 退役** |
-| 上游反馈 | PR #1529 验证评论：<https://github.com/nvdriver/nvdriver/pull/1529#issuecomment-7911504297> |
-
-**检出到的上游新提交（尚未导入，需下一轮评估/构建/实机复测）：** 2026-12-21 17:54 查询时 `origin/master` 已推进到 `2cef8910ff05d82c671f9ec2a82ccf5faff56442`；当前 Gen 39 仍基于已验证的 `6299a01b` + 上述 3 个 PR，不把未测的 master 直接当可用版本。
+| 上游版本 | 官方正式 release **v0.5.0**（commit `9d0dd32c1a08968b77a6ede0cebad6ed4d700868`），`flake.nix` 中 `nvdriver-src` pin `github:nvdriver/nvdriver/9d0dd32c1a08968b77a6ede0cebad6ed4d700868`（不再走本地 fork 合并栈） |
+| 用户态 / GSP 固件 | 用户态 `nvUser = nvidiaPackages.legacy_580`（随 nixpkgs 现为 `580.196.11`）；GSP 固件额外固定 `nvGsp58007 = nvidiaPackages.dc_580.firmware` 加入 `hardware.firmware`（提供内嵌 `.fwversion = 580.196.07` 的精确 GSP 镜像） |
+| 模块参数 | `options nvidia_rs pci_target=0000:01:00.0 runtime_engines=1 ga10x_gsp=1 gsp_abi=580 driver_version=580.196.07 uvm_sysfs_compat=1`（`gsp_abi` 显式 580；`driver_version=580.196.07` 与固件镜像精确一致，宽容协商 `580.196.11` 用户态） |
+| 离线门禁 | Nix 构建内集成上游 `tools/check_kernel_module.py` 通过（`passed: true`、`ibt_gate_enforced: true`）；产物保持三模块（`nvidia_rs`、`nvidia_rs_modeset`、`nvidia_rs_drm`），vermagic `7.3.11-xanmod1` |
+| 实机验收 | 2026-12-30 17:03 重启进入 Generation 57（闭包 `/nix/store/sjc5bnqz9p7pqiw45f4as8kfjpcwkr02-nixos-system-p53-27.05.19800101.dirty`）；内核日志 `GSP-RM release ... 1 0 0 0`、`GSP-RM up` result=0（约 328ms），0 次 `matching release image missing` / `boot failed` / Xid / Oops；`nvidia-smi` `580.196.11` 正常、`vulkaninfo` 枚举 Quadro RTX 4000、`vkcube --gpu_number 1 --c 30` Wayland 下 rc=0、ZFS healthy、0 failed units、Orca RPC 13 模型正常 |
+| 失败教训（Gen 56 教训） | 直接 pin v0.5.0 但用 `driver_version=auto`（推导 580.178.04）且未固定 580.196.07 固件目录时，因 nixpkgs `legacy_580` 已升至 580.196.11（内嵌版本不符）而报 `Direct firmware load ... failed with error -2`，`nvidia-smi` 无设备。修复即固定 `dc_580.firmware` 并将 `driver_version` 设为 `580.196.07`。**后续升级 nixpkgs 或 nvdriver 时必须同时核对 GSP 内嵌版本与 `nvidia/<ver>/` 固件目录路径** |
+| 回滚锚点 | 保留已验证的 Generation 54、55 与当前 57（失败的 Gen 56 在收尾 GC 中淘汰），直接回滚 **Generation 55** |
 
 ## Git-first 原则
 

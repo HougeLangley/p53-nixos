@@ -1,6 +1,9 @@
 { config, pkgs, lib, inputs, ... }:
 let
   nvUser = config.boot.kernelPackages.nvidiaPackages.legacy_580;
+  # nvdriver v0.5.0 GSP parser accepts exact embedded .fwversion 580.196.07/580.178.04; legacy_580 moved to 580.196.11.
+  # Pin the exact 580.196.07 GSP firmware image from nixpkgs dc_580.firmware and keep driver_version aligned with it.
+  nvGsp58007 = config.boot.kernelPackages.nvidiaPackages.dc_580.firmware;
   nvdriverModule = pkgs.callPackage ./pkgs/nvdriver {
     kernel = config.boot.kernelPackages.kernel;
     src = inputs.nvdriver-src;
@@ -17,10 +20,10 @@ in
   boot.extraModulePackages = [ nvdriverModule ];
   boot.kernelModules = [ "nvidia_rs" "nvidia_rs_modeset" "nvidia_rs_drm" ];
   boot.extraModprobeConfig = lib.mkAfter ''
-    options nvidia_rs pci_target=0000:01:00.0 runtime_engines=1 ga10x_gsp=1 driver_version=580.196.07 uvm_sysfs_compat=1
+    options nvidia_rs pci_target=0000:01:00.0 runtime_engines=1 ga10x_gsp=1 gsp_abi=580 driver_version=580.196.07 uvm_sysfs_compat=1
   '';
 
-  hardware.firmware = [ nvUser.firmware ];
+  hardware.firmware = [ nvUser.firmware nvGsp58007 ];
   hardware.graphics = {
     extraPackages = [ nvUser.out ];
     extraPackages32 = [ nvUser.lib32 ];

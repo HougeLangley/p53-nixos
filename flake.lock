@@ -148,17 +148,17 @@
     "nvdriver-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797854159,
-        "narHash": "sha256-JSKMgY3ts2wa0TgM2wut391zXOkZfQXsdDWVET83PEQ=",
-        "owner": "HougeLangley",
+        "lastModified": 1798572118,
+        "narHash": "sha256-S5f5FJWE8qCMhPAMXzeFUA9j5dNzyzGnh9z2Fy5h32s=",
+        "owner": "nvdriver",
         "repo": "nvdriver",
-        "rev": "a803cc0b96255c89899eb77325a16483f8ae38e3",
+        "rev": "9d0dd32c1a08968b77a6ede0cebad6ed4d700868",
         "type": "github"
       },
       "original": {
-        "owner": "HougeLangley",
+        "owner": "nvdriver",
         "repo": "nvdriver",
-        "rev": "a803cc0b96255c89899eb77325a16483f8ae38e3",
+        "rev": "9d0dd32c1a08968b77a6ede0cebad6ed4d700868",
         "type": "github"
       }
     },
